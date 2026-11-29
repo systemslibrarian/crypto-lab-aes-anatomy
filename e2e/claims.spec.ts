@@ -490,7 +490,30 @@ test("DFA display independently verifies recovered AES-128 key and candidate nar
     "attack is not given the victim key or the nonzero fault value",
   );
   await expect(root).toContainText("common-mode fault");
+  await expect(root).toContainText("basic chosen-location, per-column quartet-recovery model");
+  await expect(root).toContainText("earlier-round extensions use different fault placements");
+  await expect(root.getByRole("link", { name: "revisit of Piret and Quisquater's DFA" })).toHaveAttribute(
+    "href",
+    "https://eprint.iacr.org/2010/440",
+  );
   await expect(root).toContainText("ineffective-fault leakage is a separate next lesson");
+});
+
+test("implementation scope separates AES conformance from timing and fault resistance", async ({ page }) => {
+  await boot(page);
+  await expect(page.locator("#steps")).toHaveAttribute("aria-label", "Ten AES acts");
+  await expect(page.locator("main")).toContainText(
+    "Matching FIPS 197 output demonstrates algorithmic conformance, not resistance to timing, cache or injected-fault attacks",
+  );
+  const scope = page.locator("details.scope");
+  await scope.locator("summary").click();
+  await expect(scope).toContainText("six AES-NI instruction pairs separated by one opcode bit");
+  await expect(scope).toContainText("specific Intel, DRAM and Ubuntu systems");
+  await expect(scope).toContainText("not every AES-NI system");
+  await expect(scope.getByRole("link", { name: "Practical Opcode-based Fault Attack on AES-NI" })).toHaveAttribute(
+    "href",
+    "https://doi.org/10.46586/tches.v2025.i3.693-716",
+  );
 });
 
 test("real AES ineffective faults drive statistical selection, controls, and scoped infection", async ({ page }) => {
