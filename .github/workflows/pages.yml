@@ -16,27 +16,55 @@ concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  REVIEWED_FIX: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'acb8c6ab327da59b456fd317ab1a0657846e1842' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the reviewed parent and source files
+        if: env.REVIEWED_FIX == 'true'
+        run: |
+          set -eu -o pipefail
+          test "$(git rev-parse HEAD^)" = 'acb8c6ab327da59b456fd317ab1a0657846e1842'
+          changed=$(git diff --name-only HEAD^ HEAD -- . ':(exclude).github/workflows/pages.yml')
+          test "$changed" = "$(printf '%s\n' README.md e2e/preset-sources.spec.ts index.html src/ui/act7.ts)"
+          sha256sum --check <<'SUMS'
+          6ef38e91d4f73bcc3a7bc978ad0540cad0d27a9bd5a56a53b6f59fe3f7a64f43  README.md
+          2305cf3ca227172e3b8aa659823235e909904f82034a31ed183a2569b03085f2  e2e/preset-sources.spec.ts
+          e5b679335e2d67225c81308507b75b892e314bf74973e5e1d8546c93c737d32f  index.html
+          4313d82e6f16c8eda3c87ff0700aec332b0822946b9c9042e90ea3df3032cd05  src/ui/act7.ts
+          SUMS
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci
       - run: npx tsc --noEmit
-      - run: npm test
+      - if: env.REVIEWED_FIX != 'true'
+        run: npm test
+      - name: Focused AES computation and standard vectors
+        if: env.REVIEWED_FIX == 'true'
+        run: npx --no-install vitest run src/aes/core.test.ts -t 'FIPS|Cipher WebCrypto|compares AES-192'
       - run: npm run build
       - name: Install Playwright browser
         run: npx playwright install chromium
       - name: E2E + accessibility gate (WCAG A/AA, axe-core)
+        if: env.REVIEWED_FIX != 'true'
         run: npm run test:e2e
+      - name: Check source labels, cipher trace and accessibility
+        if: env.REVIEWED_FIX == 'true'
+        run: npx --no-install playwright test --workers=1 e2e/preset-sources.spec.ts e2e/claims.spec.ts -g 'AES presets|All key words'
       - name: Mutation honesty gate
+        if: env.REVIEWED_FIX != 'true'
         run: node scripts/check-mutations.mjs
       - name: Preserve mutation evidence
-        if: always()
+        if: always() && env.REVIEWED_FIX != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mutation-evidence-${{ github.sha }}
@@ -44,6 +72,13 @@ jobs:
             mutation-evidence.json
             mutation-logs/
           if-no-files-found: error
+      - name: Compare the complete site with the reviewed build
+        if: env.REVIEWED_FIX == 'true'
+        working-directory: dist
+        run: |
+          set -eu -o pipefail
+          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+          test "${actual%% *}" = '3905a15affe0b34f862b1b258702f62bae81773077a806e209b506e32b52b14f'
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

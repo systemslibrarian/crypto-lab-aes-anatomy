@@ -125,7 +125,7 @@ export function act7(result: Result, variant: string, key: Block, plaintext: Blo
     rows(broken, "broken") +
     `<p id="control-verdict" data-verdict="${control.successes === 0 ? "control-fails" : "control-success"}" class="${control.successes === 0 ? "ok" : "alarm"}">${control.successes === 0 ? "✓ ATTACK FAILS ON REAL AES" : "⚠ Control unexpectedly succeeded"} — ${control.successes}/${control.rows.length}. ${control.singular ? "No linear model exists; zero plaintext candidates are shown below and independently fail verification." : ""}</p>` +
     rows(control, "control") +
-    "<p>None of these is an attack on AES. They show why AES has each layer. Reduced-round and related-key cryptanalysis is outside this lab. AddRoundKey has no ablation: without the key there is no cipher to break.</p>";
+    "<p>None of these is an attack on AES. They show why AES has each layer. Act 10 separately covers a bounded four-round AES-128 integral. Related-key cryptanalysis is outside this lesson. AddRoundKey has no ablation: without the key there is no cipher to break.</p>";
   return html;
 }
 export function fixtureFingerprint(key: Block) {
