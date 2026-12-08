@@ -760,3 +760,100 @@ test("a fault-experiment select narrowed outside the page's own options is refus
     "Unrecognised output handling: choose one of the listed options.",
   );
 });
+
+/* ------------------------------------------------------------------ *
+ * 8 December 2026 — superbox spectral-bound research note
+ * ------------------------------------------------------------------ */
+import { readFileSync as readNoteFile } from "node:fs";
+import { createHash as noteHash } from "node:crypto";
+import { dirname as noteDirname, join as noteJoin } from "node:path";
+import { fileURLToPath as noteUrl } from "node:url";
+/*
+ * Research note for ePrint 2026/3159 (Beyne and Hurst, "Spectral uniformity of
+ * the AES superbox", received 2026-12-01). Expected strings come from the
+ * source: abstract — iterative method, probabilistic upper bounds accounting
+ * for floating-point errors, third-largest singular value at most 2^-12.841
+ * with probability at least 1 - 2^-128, almost pairwise independence for AES
+ * with independent round keys; body — probability over a random starting
+ * vector, key schedule not discussed, beyond individual trails.
+ *  */
+const NOTE_DIR = noteDirname(noteUrl(import.meta.url));
+const NOTE_ID = "superbox-bound-note";
+const NOTE_STANDARDIZED = /(AES|ML-KEM|ML-DSA|FN-DSA|X25519|P-256|P-384)/;
+const NOTE_NEGATED = /\bnot (?:a |an )?(?:mathematical |general )?(?:break|broken)\b/gi;
+function breakWordingNearPrimitive(text: string): string[] {
+  const cleaned = text.replace(NOTE_NEGATED, "NEGATED");
+  const hits: string[] = [];
+  for (const m of cleaned.matchAll(/\b(broken|break|breaks|insecure)\b/gi)) {
+    const window = cleaned.slice(Math.max(0, m.index! - 80), m.index! + 80);
+    if (NOTE_STANDARDIZED.test(window)) hits.push(window);
+  }
+  return hits;
+}
+const noteNorm = (s: string) => s.replace(/\s+/g, " ").trim().replace(/\b\d+(?:\.\d+)? ?ms\b/g, "<ms>");
+const noteSha = (s: string) => noteHash("sha256").update(s).digest("hex");
+
+async function openAct3(page: Page) {
+  await page.goto("./");
+  await page.locator("#tab-3").click();
+  await expect(page.locator(`#${NOTE_ID}`)).toBeVisible();
+}
+async function noteText(page: Page) {
+  await openAct3(page);
+  return (await page.locator(`#${NOTE_ID}`).innerText()).replace(/\s+/g, " ");
+}
+
+test.describe("Superbox spectral-bound note (ePrint 2026/3159)", () => {
+  test("(a) source ID and official link", async ({ page }) => {
+    const t = await noteText(page);
+    expect(t).toContain("ePrint 2026/3159");
+    expect(t).toContain("Beyne and Hurst");
+    await expect(page.locator(`#${NOTE_ID} a`)).toHaveAttribute("href", "https://eprint.iacr.org/2026/3159");
+  });
+
+  test("(b) date and classification", async ({ page }) => {
+    const t = await noteText(page);
+    expect(t).toContain("Research update — 8 December 2026");
+    expect(t).toContain("received 1 December 2026");
+    expect(t).toContain("theoretical preprint · model-conditional probabilistic bound");
+  });
+
+  test("(c) scope caveats: independent round keys, probabilistic, not individual trails, demo unchanged", async ({ page }) => {
+    const t = await noteText(page);
+    for (const s of ["superbox", "third-largest singular value", "−12.841", "1 − 2−128", "floating-point", "random starting vector", "independent round keys", "replaces the real AES key schedule", "not individual trails", "not a proof of resistance", "four-round active-S-box check", "unchanged", "do not reproduce"]) {
+      expect(t).toContain(s);
+    }
+    // It sits in Act 3 after the wide-trail material.
+    await expect(page.locator(`#result-3 #${NOTE_ID}`)).toHaveCount(1);
+  });
+
+  test("(d) no break/insecure wording next to a standardized primitive", async ({ page }) => {
+    expect(breakWordingNearPrimitive(await noteText(page))).toEqual([]);
+  });
+
+  test("(e) Act 3 and the page outputs are unchanged apart from the note", async ({ page }) => {
+    const baseline = JSON.parse(readNoteFile(noteJoin(NOTE_DIR, "claims-baseline.json"), "utf8"));
+    await page.goto("./");
+    await page.waitForLoadState("networkidle");
+    await page.locator("#tab-3").click();
+    await page.waitForTimeout(800);
+    const visible = noteNorm(String(await page.evaluate(`document.getElementById('${NOTE_ID}')?.remove(), document.body.innerText`)));
+    const act3 = noteNorm(String(await page.evaluate(`document.getElementById('result-3').textContent`)));
+    const all = noteNorm(String(await page.evaluate(`document.body.textContent`)));
+    expect(noteSha(act3)).toBe(baseline.act3Sha256);
+    expect(noteSha(visible)).toBe(baseline.sha256);
+    expect(noteSha(all)).toBe(baseline.textContentSha256);
+  });
+
+  test("(f) README carries the same citation", () => {
+    const readme = readNoteFile(noteJoin(NOTE_DIR, "..", "README.md"), "utf8");
+    const section = readme.slice(readme.indexOf("## Wide trails and reduced-round integrals"));
+    const line = section.split("\n").find((l) => l.includes("ePrint 2026/3159"))!;
+    expect(line).toContain("](https://eprint.iacr.org/2026/3159)");
+    expect(line).toContain("theoretical preprint · model-conditional probabilistic bound");
+    expect(line).toContain("independent round keys, not the real key schedule");
+    expect(line).toContain("does not reproduce");
+    expect(breakWordingNearPrimitive(line)).toEqual([]);
+    expect(readme).not.toMatch(/opencryptology\.org|utm_/);
+  });
+});
