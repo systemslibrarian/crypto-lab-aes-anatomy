@@ -1,5 +1,24 @@
 # AES Anatomy test-honesty verification
 
+## Python Challenge and Further reading rollout — 2026-12-13
+
+Clean implementation commit: `6260a5db9e06846af63069fed3b60255336e3ee4`. The rollout adds the shared Python-only Recover panel, a Worker-isolated AES-128 chosen-location DFA game, a matching native kit, and one data-owned Further reading section outside `<main>`. It does not modify `.github/workflows/*` or the existing AES claims that remain blocked by the five-source review cap.
+
+| Gate | Passed / total | Skipped |
+| --- | --- | --- |
+| Unit | 66 / 66 | 0 |
+| Native Python kit | 5 / 5 | 0 |
+| Production browser | 40 / 40 | 0 |
+| Challenge accessibility at 1280px and 390px | 2 / 2 | 0 |
+| Full-lab accessibility at 1280px and 320px | 2 / 2 | 0 |
+| Mutations | **58 of 58 killed** | 0 cases omitted |
+
+The published Python recovery measured 10/10 exact keys; the uniform-random-key control measured 0/10. Every trial sampled a fresh key, known plaintext, held-out block and distinct nonzero fault values. The checker requires all eight declared fault calls, exactly 16 returned bytes, exact key equality and a fresh held-out AES encryption match.
+
+The 11 added Challenge mutations cover repeated fault values, the fault row, per-column and global query limits, out-of-range columns, return type and width, transcript completeness, held-out verification, exact key equality and the public-info limit. `mutation-evidence.json` records each concrete source diff, named owning failure, different mutant artifact hash, exact restored hash and restored-green result. The complete run used baseline artifact SHA-256 `8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996`.
+
+The production build self-hosts Pyodide 314.0.8 as pinned by shared component release `2026.12.10.1`. Initial HTML plus directly referenced JS and CSS measured 159,184 bytes raw / 57,256 bytes gzip, versus 86,058 / 33,237 before the rollout. The Challenge module and style are deferred until the tab is opened; the 13,411,533-byte Pyodide asset set (6,316,582 gzip) is deferred until the first Run. The downloadable kit is 20,883 bytes.
+
 ## E-K-06 ineffective-fault follow-up — 2026-10-23
 
 Act 9 now earns its sampled fault-analysis claims from executed AES-128 rather than assigning an acceptance label from the secret bit. The finite-sample fixture clears a declared state-byte-0 bit immediately after first-round SubBytes, continues the existing AES implementation, and classifies by equality of the correct and fault-path ciphertexts on every trial. The separate exhaustive 8 × 256 table derives the same selection relation analytically and is explicitly labeled a population check, not sampled execution evidence. A landed bit-flip control is always effective, missed inductions stay distinct in verifier data, and the attacker ranker receives only the plaintext bytes selected by the visible output policy.
