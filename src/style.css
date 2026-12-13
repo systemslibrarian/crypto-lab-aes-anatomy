@@ -49,6 +49,7 @@ select{appearance:none;padding-right:2.5rem;background-image:url("data:image/svg
   font-weight:700;
 }
 .challenge-callout a{color:#a8e5c0}
+a{overflow-wrap:anywhere}
 
 .lecture-reading{
   max-width:1160px;
