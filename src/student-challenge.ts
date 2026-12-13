@@ -155,7 +155,7 @@ export function mountDfaChallenge(panel: HTMLElement): void {
   mountStudentWorkspace(panel, {
     exercises: [exercise],
     kind: 'Recover',
-    level: 'Advanced',
+    level: 'Intermediate',
     heading: 'Challenge',
     kicker: 'STUDENT-WRITTEN PYTHON',
     goal: 'Write a Python differential-fault attack and measure exact AES-128 key recovery.',
