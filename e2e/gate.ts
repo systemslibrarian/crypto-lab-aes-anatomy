@@ -188,7 +188,7 @@ export async function assertListSemantics(page: Page): Promise<void> {
  * before navigation and confirm it through matchMedia. Seed the theme in
  * storage; this page intentionally overrides both stored choices to dark.
  *
- * Main renders the seven tab controls and a sixteen-byte state grid on arrival,
+ * Main renders ten act tabs, the final Challenge tab and a sixteen-byte state grid on arrival,
  * while each act's derived results are initialized on activation. These counts,
  * the single heading and banner, and list semantics catch a missing shell.
  * The field values, cryptographic outcomes and explanatory text are owned by
@@ -196,12 +196,12 @@ export async function assertListSemantics(page: Page): Promise<void> {
  */
 export async function boot(page: Page, theme: 'dark' | 'light' = 'dark'): Promise<void> {
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.addInitScript(t=>localStorage.setItem('theme',t),theme);
+  await page.addInitScript(t=>{try{localStorage.setItem('theme',t)}catch{/* sandboxed Python frame has no storage */}},theme);
   await page.goto('./');
   expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.getByRole('tab')).toHaveCount(10);
+  await expect(page.getByRole('tab')).toHaveCount(11);
   await expect(page.locator('#state-grid .state-byte')).toHaveCount(16);
   await assertSingleBanner(page);await assertListSemantics(page);await settle(page);
 }

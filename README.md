@@ -2,7 +2,7 @@
 
 ## What It Is
 
-A ten-act, inspectable implementation of AES-128, AES-192 and AES-256. Build finite-field arithmetic and the S-box, trace every round and inverse, then remove one layer and run an oracle-only attack beside the same attack on full AES. Real AES is the default; broken variants are opt-in teaching experiments.
+A ten-act, inspectable implementation of AES-128, AES-192 and AES-256. Build finite-field arithmetic and the S-box, trace every round and inverse, then remove one layer and run an oracle-only attack beside the same attack on full AES. A final Python Challenge lets students recover fresh AES-128 keys under the lab's declared chosen-location fault model. Real AES is the default; broken variants are opt-in teaching experiments.
 
 ## Exhibits
 
@@ -15,6 +15,8 @@ A ten-act, inspectable implementation of AES-128, AES-192 and AES-256. Build fin
 7. **Remove a layer:** affine inversion from one known pair, known-column transplantation, or a 256-query byte codebook. All four attacks show 32 fresh held-out successes and 32 failing control rows for full AES.
 8. **Inject a fault, recover the key:** inject a declared one-byte fault before AES-128 round-9 MixColumns, compare correct/faulty ciphertexts, filter last-round-key quartets with inverse-S-box differentials, recover round key 10 from eight well-located faulty ciphertexts, reverse the key schedule, and verify the master key on a held-out plaintext. A recomputation example catches a one-sided fault but explicitly shows its common-mode limit; a wrong fault-location model fails without a recovery claim.
 9. **Keep only accepted outputs, recover a byte:** clear a declared bit immediately after first-round SubBytes, continue the existing real AES-128 implementation, and classify the correct and fault-path ciphertexts by equality. A reproducible noisy experiment ranks all 256 first-key-byte guesses over increasing sample budgets, while an analytic population check and a secret-independent bit-flip control isolate the selection bias. Executable reject and infective cases show both when output selection is visible and how an exact clean-reference oracle recreates it.
+10. **Reduced-round integral:** filter four-round AES-128 last-round-key bytes with complete, disjoint Lambda-sets, expose ambiguity, reverse only a unique schedule and verify on three held-out plaintexts.
+11. **Challenge:** write `recover(oracle) -> bytes` in Python, collect two declared late-round fault pairs per column and measure exact 16-byte AES-128 key recovery with a fresh held-out check.
 
 ## When to Use It
 
@@ -51,6 +53,29 @@ npm ci
 npm run dev
 ```
 
+## Challenge
+
+Students write a Python chosen-location differential-fault attack using the
+shared Crypto Lab panel and isolated Worker runner. Each independent trial
+samples a fresh AES-128 key, known plaintext, held-out block and two distinct
+nonzero faults per column. The oracle reveals the public fault stage and copied
+correct/faulty ciphertext pairs, never the key or fault values. The checker
+requires exactly 16 returned bytes, exact key equality and a matching held-out
+encryption; a uniformly random key has success probability 2^-128.
+
+The downloadable `python/` kit mirrors the contract with `oracle.py`,
+`run_game.py`, starters, the published solution, tests and the shared fixture.
+It uses `cryptography` for every AES block encryption; its local schedule and
+last-round differential code construct only the declared internal-fault oracle.
+
+## Primary Sources
+
+- **Acts 1, 2, 4, 5 and Challenge:** National Institute of Standards and Technology (US), “Advanced Encryption Standard (AES),” FIPS 197 Update 1, 2023 — [doi:10.6028/NIST.FIPS.197-upd1](https://doi.org/10.6028/NIST.FIPS.197-upd1).
+- **Acts 3 and 10:** Joan Daemen and Vincent Rijmen, “AES and the Wide Trail Design Strategy,” *Lecture Notes in Computer Science*, 2002, pp. 108–109 — [doi:10.1007/3-540-46035-7_7](https://doi.org/10.1007/3-540-46035-7_7).
+- **Act 8 and Challenge:** Christophe Giraud and Adrian Thillard, “Piret and Quisquater’s DFA on AES Revisited,” IACR Cryptology ePrint Archive, Report 2010/440, 2010 — [official source (no DOI)](https://eprint.iacr.org/2010/440).
+- **Act 9:** Christoph Dobraunig, Maria Eichlseder, Thomas Korak, Stefan Mangard, Florian Mendel and Robert Primas, “SIFA: Exploiting Ineffective Fault Inductions on Symmetric Cryptography,” *IACR Transactions on Cryptographic Hardware and Embedded Systems*, 2018, pp. 547–572 — [doi:10.46586/tches.v2018.i3.547-572](https://doi.org/10.46586/tches.v2018.i3.547-572).
+- **Act 5 implementation boundary:** Xue Gong, Xin Zhang, Qianmei Wu, Fan Zhang, Junge Xu, Qingni Shen and Zhi Zhang, “Practical Opcode-based Fault Attack on AES-NI,” *IACR Transactions on Cryptographic Hardware and Embedded Systems*, vol. 2025, no. 3, 2025, pp. 693–716 — [doi:10.46586/tches.v2025.i3.693-716](https://doi.org/10.46586/tches.v2025.i3.693-716).
+
 ## Related Demos
 
 - [Clock Arithmetic](https://systemslibrarian.github.io/crypto-lab-clock-arithmetic/) — integer modular arithmetic beside polynomial arithmetic.
@@ -66,13 +91,16 @@ npm run dev
 ```bash
 npm test
 npm run build
+python3 -m pip install cryptography
+python3 -m unittest discover -s python/tests -v
+python3 python/run_game.py python/solutions/dfa_recover.py --trials 10
 npx playwright install chromium
 npx playwright test --retries=0
 node scripts/check-mutations.mjs
 node scripts/measure-performance.mjs
 ```
 
-Unit cases check all FIPS words and intermediate states, 400 seeded WebCrypto comparisons, 200 AES-192 round trips, exhaustive finite-field facts, all 69 minors, 200 seeded ablation-property cases, oracle import/arity and victim-key independence boundaries, held-out ordering/transcript separation, a memorising-attack canary, independently reconstructed invertible controls, singular and partial-codebook refusals, DFA recovery, and the IFA/SIFA mechanisms. Twenty browser claims independently recompute attack/control rows, fault witnesses and SIFA rankings, inspect all key words and both S-box tables (including fixed SHA-256 digests), verify every AddRoundKey XOR and field computation, and check verdict classes, score denominators, hidden panels and complete retirement. Two accessibility drives scan all ten acts and expanded results at desktop and 320px: axe A/AA and landmarks, measured visible/hidden text and nontext contrast, keyboard scrollers, focus and reflow. The nontext baseline is empty.
+Sixty-six unit cases check all FIPS words and intermediate states, 400 seeded WebCrypto comparisons, 200 AES-192 round trips, exhaustive finite-field facts, all 69 minors, 200 seeded ablation-property cases, oracle import/arity and victim-key independence boundaries, held-out ordering/transcript separation, a memorising-attack canary, independently reconstructed invertible controls, singular and partial-codebook refusals, DFA recovery, the IFA/SIFA mechanisms, the Challenge contract and all five reading records. Five native-Python cases independently reproduce the browser fixture, verify library AES against FIPS, run the known solution and exercise fail-closed validation. Forty browser tests independently recompute attack/control rows, fault witnesses and SIFA rankings, inspect all key words and both S-box tables (including fixed SHA-256 digests), verify every AddRoundKey XOR and field computation, and cover the Challenge result lifecycle, named runtime errors, lazy base-path assets, legacy links, sharing and visible Further reading. Accessibility drives scan all ten acts, expanded results, the completed/error Challenge and reading section at desktop and narrow widths: axe A/AA and landmarks, measured visible/hidden text and nontext contrast, keyboard scrollers, focus and reflow. The nontext baseline is empty.
 
 Forty-four scripted mutations cover the original cases, every test-honesty survivor, the DFA mechanism, and the SIFA ranker, real fault application, equality classifier, landing distribution, control, hidden-selection boundary and infection transform. Each must build into a different artifact, fail a named assertion with retries disabled, restore byte-for-byte, and pass its owning test again. `mutation-evidence.json` records executed results and named owning tests; [AUDIT_VERIFICATION.md](AUDIT_VERIFICATION.md) maps the added cases to their owners. The AES-256-only mutant also runs AES-128 controls to prove those paths still pass. GitHub Pages deployment depends on the complete unit/build/browser/mutation gate; grouped Dependabot changes use that same gate and explicitly dispatch deployment after merge.
 

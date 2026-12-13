@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { boot, scan, watchPageErrors, expectBaselineNotStale } from "./gate";
 for (const width of [1280, 320])
-  test(`All ten acts and edge states at ${width}`, async ({ page }) => {
+  test(`All ten acts, Challenge and edge states at ${width}`, async ({ page }) => {
     test.setTimeout(600000);
     await page.setViewportSize({ width, height: 900 });
     const errors = watchPageErrors(page);
@@ -74,6 +74,16 @@ for (const width of [1280, 320])
     await page.locator("#run-sifa").click();
     await expect(page.locator("#sifa-returned")).toHaveText("2048");
     await scan(page, "infective output with exact reference oracle");
+    await page.locator('#tab-challenge').click();
+    await page.locator('#student-code').fill('def recover(oracle) -> bytes:\n    return bytes(16)\n');
+    await page.locator('#student-trials').fill('10');
+    await page.locator('#student-run').click();
+    await expect(page.locator('#student-state')).toHaveAttribute('data-state', 'complete', { timeout: 180_000 });
+    await scan(page, 'Challenge completed result');
+    await page.locator('#student-code').fill('def recover(oracle) -> bytes:\n    return "wrong"\n');
+    await page.locator('#student-run').click();
+    await expect(page.locator('#student-state')).toHaveAttribute('data-state', 'error', { timeout: 180_000 });
+    await scan(page, 'Challenge wrong-return-type error');
     await page.locator("main > details summary").click();
     await scan(page, "scope links");
     expectBaselineNotStale();

@@ -836,6 +836,72 @@ const cases = [
     changes: [{ file: "src/wide-trail.ts", before: "weakened ? labels : shiftRows(labels)", after: "weakened ? shiftRows(labels) : labels" }],
     command: ["npx", ["vitest", "run", "-t", "checks every source column"]],
   },
+  {
+    name: "Challenge accepts a repeated fault value",
+    changes: [{ file: "src/dfa-challenge.ts", before: "byte < 255 && byte + 1 !== except", after: "byte < 255 && except !== Number.NaN" }],
+    command: ["npx", ["vitest", "run", "-t", "samples separate key, plaintext"]],
+    owningTests: ["samples separate key, plaintext, held-out and distinct nonzero fault values"],
+  },
+  {
+    name: "Challenge moves the declared fault row",
+    changes: [{ file: "src/dfa-challenge.ts", before: "export const FAULT_ROW = 0;", after: "export const FAULT_ROW = 1;" }],
+    command: ["npx", ["vitest", "run", "-t", "recovers the exact master key"]],
+    owningTests: ["recovers the exact master key and verifies it on a held-out block"],
+  },
+  {
+    name: "Challenge allows a third fault in one column",
+    changes: [{ file: "src/dfa-challenge.ts", before: "index >= FAULT_CALLS_PER_COLUMN", after: "index > FAULT_CALLS_PER_COLUMN" }],
+    command: ["npx", ["vitest", "run", "-t", "over-budget column calls"]],
+    owningTests: ["rejects wrong result schemas and over-budget column calls by actual cause"],
+  },
+  {
+    name: "Challenge accepts column four",
+    changes: [{ file: "src/dfa-challenge.ts", before: "argument > 3", after: "argument > 4" }],
+    command: ["npx", ["vitest", "run", "-t", "over-budget column calls"]],
+    owningTests: ["rejects wrong result schemas and over-budget column calls by actual cause"],
+  },
+  {
+    name: "Challenge rejects real byte results",
+    changes: [{ file: "src/dfa-challenge.ts", before: "if (!(raw instanceof Uint8Array))", after: "if (raw instanceof Uint8Array)" }],
+    command: ["npx", ["vitest", "run", "-t", "recovers the exact master key"]],
+    owningTests: ["recovers the exact master key and verifies it on a held-out block"],
+  },
+  {
+    name: "Challenge accepts fifteen-byte keys",
+    changes: [{ file: "src/dfa-challenge.ts", before: "{ exact: 16 }", after: "{ exact: 15 }" }],
+    command: ["npx", ["vitest", "run", "-t", "wrong result schemas"]],
+    owningTests: ["rejects wrong result schemas and over-budget column calls by actual cause"],
+  },
+  {
+    name: "Challenge rejects complete transcripts",
+    changes: [{ file: "src/dfa-challenge.ts", before: "count !== FAULT_CALLS_PER_COLUMN", after: "count === FAULT_CALLS_PER_COLUMN" }],
+    command: ["npx", ["vitest", "run", "-t", "recovers the exact master key"]],
+    owningTests: ["recovers the exact master key and verifies it on a held-out block"],
+  },
+  {
+    name: "Challenge inverts the held-out check",
+    changes: [{ file: "src/dfa-challenge.ts", before: "const heldoutMatch = equal(candidateCiphertext, realCiphertext);", after: "const heldoutMatch = !equal(candidateCiphertext, realCiphertext);" }],
+    command: ["npx", ["vitest", "run", "-t", "recovers the exact master key"]],
+    owningTests: ["recovers the exact master key and verifies it on a held-out block"],
+  },
+  {
+    name: "Challenge inverts exact key equality",
+    changes: [{ file: "src/dfa-challenge.ts", before: "heldoutMatch && equal(candidate, key)", after: "heldoutMatch && !equal(candidate, key)" }],
+    command: ["npx", ["vitest", "run", "-t", "recovers the exact master key"]],
+    owningTests: ["recovers the exact master key and verifies it on a held-out block"],
+  },
+  {
+    name: "Challenge lowers the eight-fault budget",
+    changes: [{ file: "src/dfa-challenge.ts", before: "4 * FAULT_CALLS_PER_COLUMN", after: "3 * FAULT_CALLS_PER_COLUMN" }],
+    command: ["npx", ["vitest", "run", "-t", "recovers the exact master key"]],
+    owningTests: ["recovers the exact master key and verifies it on a held-out block"],
+  },
+  {
+    name: "Challenge allows a second public info call",
+    changes: [{ file: "src/dfa-challenge.ts", before: "publicLimit: 1", after: "publicLimit: 2" }],
+    command: ["npx", ["vitest", "run", "-t", "samples separate key, plaintext"]],
+    owningTests: ["samples separate key, plaintext, held-out and distinct nonzero fault values"],
+  },
 ];
 
 for (const c of cases)

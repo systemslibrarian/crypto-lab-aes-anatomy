@@ -5,3 +5,6 @@ playwright-report/
 mutation-logs/
 playwright.local.config.ts
 chat.md
+__pycache__/
+*.py[cod]
+.venv/

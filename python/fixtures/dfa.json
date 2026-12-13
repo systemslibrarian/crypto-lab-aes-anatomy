@@ -1,0 +1,64 @@
+{
+  "model": "AES-128 byte fault before round-9 MixColumns",
+  "key": "2b7e151628aed2a6abf7158809cf4f3c",
+  "plaintext": "3243f6a8885a308d313198a2e0370734",
+  "heldout": "00112233445566778899aabbccddeeff",
+  "pairs": [
+    {
+      "column": 0,
+      "row": 0,
+      "fault": 1,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "ce25841d02dc092ddc11019719e00b32"
+    },
+    {
+      "column": 0,
+      "row": 0,
+      "fault": 2,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "0f25841d02dc0924dc118097194f0b32"
+    },
+    {
+      "column": 1,
+      "row": 0,
+      "fault": 1,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "3901841df0dc09fbdc1185df196a1e32"
+    },
+    {
+      "column": 1,
+      "row": 0,
+      "fault": 2,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "3965841d85dc09fbdc1185db196a8c32"
+    },
+    {
+      "column": 2,
+      "row": 0,
+      "fault": 1,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "3925301d020e09fb46118597196a0bcf"
+    },
+    {
+      "column": 2,
+      "row": 0,
+      "fault": 2,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "39257b1d02e409fb92118597196a0b5e"
+    },
+    {
+      "column": 3,
+      "row": 0,
+      "fault": 1,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "3925849602dc3ffbdc1a8597626a0b32"
+    },
+    {
+      "column": 3,
+      "row": 0,
+      "fault": 2,
+      "correct": "3925841d02dc09fbdc118597196a0b32",
+      "faulty": "392584e002dc2cfbdc478597766a0b32"
+    }
+  ]
+}

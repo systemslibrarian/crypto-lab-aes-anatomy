@@ -1,6 +1,7 @@
 import { act10 } from './ui/act10';
 import { splice } from "./attack/columns";
 import "./style.css";
+import { readingSectionMarkup } from './reading';
 import fips from "./data/fips197.json";
 import {
   parseHex,
@@ -264,6 +265,7 @@ function compute(i: number) {
     notice(i, (e as Error).message);
   }
 }
+let challengePanel: HTMLElement;
 function activate(index: number) {
   if (selected === 6 && index !== 6 && worker)
     stop("Left attack act; computation cancelled and incomplete.");
@@ -273,7 +275,8 @@ function activate(index: number) {
     (b as HTMLButtonElement).tabIndex = i === index ? 0 : -1;
   });
   Array.from(acts.children).forEach((a, i) => ((a as HTMLElement).hidden = i !== index));
-  if (!initialized.has(index + 1)) compute(index + 1);
+  if (index < specs.length && !initialized.has(index + 1)) compute(index + 1);
+  if (index === specs.length) void ensureChallengeMounted();
 }
 specs.forEach((spec, index) => {
   const i = index + 1,
@@ -295,6 +298,43 @@ specs.forEach((spec, index) => {
   acts.append(panel);
   if (i !== 7 && i !== 8 && i !== 9) el("compute-" + i).onclick = () => compute(i);
 });
+const challengeIndex = specs.length;
+const challengeTab = document.createElement('button');
+challengeTab.className = 'step';
+challengeTab.id = 'tab-challenge';
+challengeTab.setAttribute('role', 'tab');
+challengeTab.setAttribute('aria-controls', 'challenge');
+challengeTab.textContent = 'Challenge';
+challengeTab.onclick = () => activate(challengeIndex);
+steps.append(challengeTab);
+challengePanel = document.createElement('section');
+challengePanel.id = 'challenge';
+challengePanel.setAttribute('role', 'tabpanel');
+challengePanel.setAttribute('aria-labelledby', challengeTab.id);
+challengePanel.tabIndex = 0;
+challengePanel.hidden = true;
+acts.append(challengePanel);
+let challengeLoading: Promise<void> | undefined;
+function ensureChallengeMounted(): Promise<void> {
+  if (challengeLoading) return challengeLoading;
+  challengePanel.setAttribute('aria-busy', 'true');
+  challengePanel.innerHTML = '<p role="status">Loading Challenge…</p>';
+  challengeLoading = import('./student-challenge')
+    .then(({ mountDfaChallenge }) => {
+      mountDfaChallenge(challengePanel);
+      challengePanel.removeAttribute('aria-busy');
+    })
+    .catch((cause: unknown) => {
+      challengePanel.removeAttribute('aria-busy');
+      challengePanel.innerHTML = '<p role="alert">The Challenge interface could not be loaded. Reload the page and try again.</p>';
+      throw cause;
+    });
+  return challengeLoading;
+}
+
+const reading = document.getElementById('lecture-reading');
+if (!reading) throw new Error('Further reading host is missing.');
+reading.innerHTML = readingSectionMarkup();
 for (const id of ["key-size", "key", "plaintext", "seed"]) {
   el(id).addEventListener(id === "key-size" ? "change" : "input", sync);
 }
@@ -483,12 +523,22 @@ steps.addEventListener("keydown", (e) => {
   if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
   e.preventDefault();
   activate(
-    e.key === "Home" ? 0 : e.key === "End" ? specs.length - 1 : (selected + (e.key === "ArrowRight" ? 1 : specs.length - 1)) % specs.length,
+    e.key === "Home" ? 0 : e.key === "End" ? challengeIndex : (selected + (e.key === "ArrowRight" ? 1 : challengeIndex)) % (challengeIndex + 1),
   );
   (steps.children[selected] as HTMLElement).focus();
 });
 setGrid(input().plaintext, "Input block");
-activate(0);
+const challengeHashes = new Set(['#challenge', '#attack-challenge', '#student-adversary']);
+function activateChallengeHash(): void {
+  const sharedProgram = location.hash.startsWith('#share=');
+  if (!sharedProgram && !challengeHashes.has(location.hash)) return;
+  activate(challengeIndex);
+  if (!sharedProgram && location.hash !== '#challenge') history.replaceState(null, '', '#challenge');
+  requestAnimationFrame(() => challengePanel.scrollIntoView({ block: 'start' }));
+}
+activate(challengeHashes.has(location.hash) || location.hash.startsWith('#share=') ? challengeIndex : 0);
+activateChallengeHash();
+window.addEventListener('hashchange', activateChallengeHash);
 
 el("result-7").addEventListener("click", (e) => {
   if ((e.target as HTMLElement).id !== "try-splice") return;

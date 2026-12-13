@@ -501,7 +501,7 @@ test("DFA display independently verifies recovered AES-128 key and candidate nar
 
 test("implementation scope separates AES conformance from timing and fault resistance", async ({ page }) => {
   await boot(page);
-  await expect(page.locator("#steps")).toHaveAttribute("aria-label", "Ten AES acts");
+  await expect(page.locator("#steps")).toHaveAttribute("aria-label", "AES acts and Challenge");
   await expect(page.locator("main")).toContainText(
     "Matching FIPS 197 output demonstrates algorithmic conformance, not resistance to timing, cache or injected-fault attacks",
   );
@@ -837,7 +837,8 @@ test.describe("Superbox spectral-bound note (ePrint 2026/3159)", () => {
     await page.waitForLoadState("networkidle");
     await page.locator("#tab-3").click();
     await page.waitForTimeout(800);
-    const visible = noteNorm(String(await page.evaluate(`document.getElementById('${NOTE_ID}')?.remove(), document.body.innerText`)));
+    const additions = ".challenge-callout, #tab-challenge, #challenge, #lecture-reading";
+    const visible = noteNorm(String(await page.evaluate(`document.getElementById('${NOTE_ID}')?.remove(), document.querySelectorAll('${additions}').forEach((node) => node.remove()), document.body.innerText`)));
     const act3 = noteNorm(String(await page.evaluate(`document.getElementById('result-3').textContent`)));
     const all = noteNorm(String(await page.evaluate(`document.body.textContent`)));
     expect(noteSha(act3)).toBe(baseline.act3Sha256);
