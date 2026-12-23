@@ -1,7 +1,6 @@
 import { act10 } from './ui/act10';
 import { splice } from "./attack/columns";
 import "./style.css";
-import { readingSectionMarkup } from './reading';
 import fips from "./data/fips197.json";
 import {
   parseHex,
@@ -278,15 +277,30 @@ function activate(index: number) {
   if (index < specs.length && !initialized.has(index + 1)) compute(index + 1);
   if (index === specs.length) void ensureChallengeMounted();
 }
+/** One cell of the exhibit strip. The number is hidden from assistive technology,
+ * so the tab's accessible name is the title alone. A pointer click brings the panel
+ * it opens to just under the top bar (scroll-margin-top in style.css); a keyboard
+ * activation (detail 0) and the arrow keys leave the focused tab in view. */
+function stripTab(index: number, id: string, panelId: string, title: string): HTMLButtonElement {
+  const tab = document.createElement("button"),
+    number = document.createElement("span");
+  tab.className = "exhibit-strip-item";
+  tab.id = id;
+  tab.setAttribute("role", "tab");
+  tab.setAttribute("aria-controls", panelId);
+  number.className = "exhibit-strip-num";
+  number.setAttribute("aria-hidden", "true");
+  number.textContent = String(index + 1).padStart(2, "0");
+  tab.append(number, " " + title);
+  tab.onclick = (event) => {
+    activate(index);
+    if (event.detail > 0) el(panelId).scrollIntoView({ block: "start" });
+  };
+  return tab;
+}
 specs.forEach((spec, index) => {
   const i = index + 1,
-    b = document.createElement("button");
-  b.className = "step";
-  b.id = "tab-" + i;
-  b.setAttribute("role", "tab");
-  b.setAttribute("aria-controls", "act-" + i);
-  b.textContent = i + ". " + spec.title;
-  b.onclick = () => activate(index);
+    b = stripTab(index, "tab-" + i, "act-" + i, spec.title);
   steps.append(b);
   const panel = document.createElement("section");
   panel.id = "act-" + i;
@@ -299,13 +313,7 @@ specs.forEach((spec, index) => {
   if (i !== 7 && i !== 8 && i !== 9) el("compute-" + i).onclick = () => compute(i);
 });
 const challengeIndex = specs.length;
-const challengeTab = document.createElement('button');
-challengeTab.className = 'step';
-challengeTab.id = 'tab-challenge';
-challengeTab.setAttribute('role', 'tab');
-challengeTab.setAttribute('aria-controls', 'challenge');
-challengeTab.textContent = 'Challenge';
-challengeTab.onclick = () => activate(challengeIndex);
+const challengeTab = stripTab(challengeIndex, 'tab-challenge', 'challenge', 'Challenge');
 steps.append(challengeTab);
 challengePanel = document.createElement('section');
 challengePanel.id = 'challenge';
@@ -332,9 +340,6 @@ function ensureChallengeMounted(): Promise<void> {
   return challengeLoading;
 }
 
-const reading = document.getElementById('lecture-reading');
-if (!reading) throw new Error('Further reading host is missing.');
-reading.innerHTML = readingSectionMarkup();
 for (const id of ["key-size", "key", "plaintext", "seed"]) {
   el(id).addEventListener(id === "key-size" ? "change" : "input", sync);
 }

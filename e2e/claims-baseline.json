@@ -1,8 +1,8 @@
 {
-  "capturedFrom": "main @ 545d9f0 (reviewed source explanations); prior main @ b3d60c0 reproduced the original baseline; Act 3 opened via #tab-3; #superbox-bound-note removed; timing figures (N ms) masked; Act 3 output unchanged",
-  "capturedAt": "2026-12-12",
-  "sha256": "b60038a4dfda3a23cf29467e442de08473f960585c4ebd7b0ff7f6888fe846fb",
+  "capturedFrom": "the shared page layout (exhibit strip numbered 01–11 above the inputs, two scope notes moved to the end of main, the secondary reading moved into src/reading.json), after main @ 8055f58; prior main @ 8055f58 reproduced the previous baseline; Act 3 opened via #tab-3; #superbox-bound-note removed; timing figures (N ms) masked; Act 3 output unchanged. The two page hashes were computed from the built page in jsdom, with a text extraction that first reproduced all three previous hashes at 8055f58",
+  "capturedAt": "2026-12-23",
+  "sha256": "ffd7932f16667e1118bc4926e0006baef39e474f5c9633bbfb8cb2debfb33d6b",
   "act3Sha256": "64201b584f0b103a2ad1d0fce7eda28be9890b65df824d38b3d82589eeaf0a17",
   "act3Length": 3572,
-  "textContentSha256": "e2ec88077bb77ba5b2acfbf50000dffaac4989846d4d94f5c9fc6d11ce3bb472"
+  "textContentSha256": "5c3d3e67651ca4c5f76e87f99c620ee79de303bc352197f2baa5832b48044a0d"
 }

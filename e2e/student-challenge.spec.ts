@@ -37,7 +37,9 @@ test.describe('Python Challenge', () => {
     await page.goto('.');
     await expect(page.locator('.cl-hero + .challenge-callout a')).toHaveText('🎯 Challenge — write your own attack in Python and measure it →');
     await expect(page.locator('#steps [role="tab"]')).toHaveCount(11);
-    await expect(page.locator('#steps [role="tab"]').last()).toHaveText('Challenge');
+    // The strip numbers each cell; the number is aria-hidden, so the name is the title alone.
+    await expect(page.locator('#steps [role="tab"]').last()).toHaveText('11 Challenge');
+    await expect(page.locator('#steps [role="tab"]').last()).toHaveAccessibleName('Challenge');
     await expect(page.locator('#acts > :last-child')).toHaveId('challenge');
     for (const anchor of ['student-adversary', 'attack-challenge', 'challenge']) {
       await page.goto(`./#${anchor}`);

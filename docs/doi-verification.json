@@ -1,0 +1,73 @@
+{
+  "checkedUtc": "2026-12-13",
+  "scope": "One bibliographic record per DOI in src/reading.json. The DOI metadata was verified with Crossref on 13 December 2026, as src/reading.ts recorded before the list moved to src/reading.json. No DOI was checked again for this file.",
+  "records": [
+    {
+      "doi": "10.6028/NIST.FIPS.197-upd1",
+      "title": "Advanced Encryption Standard (AES)",
+      "authors": [
+        "National Institute of Standards and Technology (US)"
+      ],
+      "year": 2023,
+      "venue": "FIPS 197 Update 1",
+      "catalogId": "CL11485",
+      "citation": "National Institute of Standards and Technology (US), “Advanced Encryption Standard (AES),” FIPS 197 Update 1, 2023.",
+      "metadataSource": "Crossref",
+      "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.1007/3-540-46035-7_7",
+      "title": "AES and the Wide Trail Design Strategy",
+      "authors": [
+        "Joan Daemen",
+        "Vincent Rijmen"
+      ],
+      "year": 2002,
+      "venue": "Lecture Notes in Computer Science",
+      "pages": "108–109",
+      "catalogId": "CL18852",
+      "citation": "Joan Daemen and Vincent Rijmen, “AES and the Wide Trail Design Strategy,” Lecture Notes in Computer Science, 2002, pp. 108–109.",
+      "metadataSource": "Crossref",
+      "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.46586/tches.v2018.i3.547-572",
+      "title": "SIFA: Exploiting Ineffective Fault Inductions on Symmetric Cryptography",
+      "authors": [
+        "Christoph Dobraunig",
+        "Maria Eichlseder",
+        "Thomas Korak",
+        "Stefan Mangard",
+        "Florian Mendel",
+        "Robert Primas"
+      ],
+      "year": 2018,
+      "venue": "IACR Transactions on Cryptographic Hardware and Embedded Systems",
+      "pages": "547–572",
+      "catalogId": "CL192",
+      "citation": "Christoph Dobraunig, Maria Eichlseder, Thomas Korak, Stefan Mangard, Florian Mendel and Robert Primas, “SIFA: Exploiting Ineffective Fault Inductions on Symmetric Cryptography,” IACR Transactions on Cryptographic Hardware and Embedded Systems, 2018, pp. 547–572.",
+      "metadataSource": "Crossref",
+      "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.46586/tches.v2025.i3.693-716",
+      "title": "Practical Opcode-based Fault Attack on AES-NI",
+      "authors": [
+        "Xue Gong",
+        "Xin Zhang",
+        "Qianmei Wu",
+        "Fan Zhang",
+        "Junge Xu",
+        "Qingni Shen",
+        "Zhi Zhang"
+      ],
+      "year": 2025,
+      "venue": "IACR Transactions on Cryptographic Hardware and Embedded Systems",
+      "pages": "693–716",
+      "catalogId": "CL1087",
+      "citation": "Xue Gong, Xin Zhang, Qianmei Wu, Fan Zhang, Junge Xu, Qingni Shen and Zhi Zhang, “Practical Opcode-based Fault Attack on AES-NI,” IACR Transactions on Cryptographic Hardware and Embedded Systems, vol. 2025, no. 3, 2025, pp. 693–716.",
+      "metadataSource": "Crossref",
+      "checkedUtc": "2026-12-13"
+    }
+  ]
+}

@@ -82,21 +82,38 @@ encryption, used only to test candidate keys on the known plaintext.
 
 ## Primary Sources
 
-- **Acts 1, 2, 4, 5 and Challenge:** National Institute of Standards and Technology (US), “Advanced Encryption Standard (AES),” FIPS 197 Update 1, 2023 — [doi:10.6028/NIST.FIPS.197-upd1](https://doi.org/10.6028/NIST.FIPS.197-upd1).
-- **Acts 3 and 10:** Joan Daemen and Vincent Rijmen, “AES and the Wide Trail Design Strategy,” *Lecture Notes in Computer Science*, 2002, pp. 108–109 — [doi:10.1007/3-540-46035-7_7](https://doi.org/10.1007/3-540-46035-7_7).
-- **Act 8 and Challenge:** Christophe Giraud and Adrian Thillard, “Piret and Quisquater’s DFA on AES Revisited,” IACR Cryptology ePrint Archive, Report 2010/440, 2010 — [official source (no DOI)](https://eprint.iacr.org/2010/440).
-- **Act 9:** Christoph Dobraunig, Maria Eichlseder, Thomas Korak, Stefan Mangard, Florian Mendel and Robert Primas, “SIFA: Exploiting Ineffective Fault Inductions on Symmetric Cryptography,” *IACR Transactions on Cryptographic Hardware and Embedded Systems*, 2018, pp. 547–572 — [doi:10.46586/tches.v2018.i3.547-572](https://doi.org/10.46586/tches.v2018.i3.547-572).
-- **Act 5 implementation boundary:** Xue Gong, Xin Zhang, Qianmei Wu, Fan Zhang, Junge Xu, Qingni Shen and Zhi Zhang, “Practical Opcode-based Fault Attack on AES-NI,” *IACR Transactions on Cryptographic Hardware and Embedded Systems*, vol. 2025, no. 3, 2025, pp. 693–716 — [doi:10.46586/tches.v2025.i3.693-716](https://doi.org/10.46586/tches.v2025.i3.693-716).
+<!-- BEGIN GENERATED FURTHER READING -->
+
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **Acts 1, 2, 4, 5 and Challenge.** National Institute of Standards and Technology (US), “Advanced Encryption Standard (AES),” FIPS 197 Update 1, 2023. [doi:10.6028/NIST.FIPS.197-upd1](https://doi.org/10.6028/NIST.FIPS.197-upd1). Act 1 — byte arithmetic: The standard defines the byte, state and finite-field conventions used throughout the arithmetic exhibit. Act 2 — S-box construction: Section 5 gives the S-box construction and tables against which this exhibit checks all entries. Act 4 — key expansion: The key-expansion section and its first appendix define the AES-128 schedule and published example. Act 5 — whole cipher and implementation boundary: Sections 5 and 6 define the complete cipher and inverse-cipher transformations used by the trace and vectors. Challenge: Appendix A.1 supplies the schedule relation reversed after the last-round key is recovered.
+- **Acts 3 and 10.** Joan Daemen and Vincent Rijmen, “AES and the Wide Trail Design Strategy,” Lecture Notes in Computer Science, 2002, pp. 108–109. [doi:10.1007/3-540-46035-7_7](https://doi.org/10.1007/3-540-46035-7_7). Act 3 — diffusion and trails: The paper explains the layer roles and the four-round active-S-box bound behind the exhibit’s structural trail check. Act 10 — reduced-round integral: The design argument separates the bounded reduced-round trail exercise from a claim about full AES.
+- **Act 8 and Challenge.** Christophe Giraud and Adrian Thillard, “Piret and Quisquater’s DFA on AES Revisited,” IACR Cryptology ePrint Archive, Report 2010/440, 2010. [Official source (no DOI)](https://eprint.iacr.org/2010/440). Act 8 — differential fault recovery: The basic chosen-location attack on pp. 3–5 supplies the last-round differential equations used by this recovery exhibit. Challenge: The Challenge implements the paper’s basic quartet filtering under a declared one-byte, chosen-location late-round fault model.
+- **Act 9.** Christoph Dobraunig, Maria Eichlseder, Thomas Korak, Stefan Mangard, Florian Mendel and Robert Primas, “SIFA: Exploiting Ineffective Fault Inductions on Symmetric Cryptography,” IACR Transactions on Cryptographic Hardware and Embedded Systems, 2018, pp. 547–572. [doi:10.46586/tches.v2018.i3.547-572](https://doi.org/10.46586/tches.v2018.i3.547-572). Act 9 — ineffective-fault selection: The ineffective-fault model and AES experiments motivate the accepted-output selection mechanism and its stated limits.
+- **Act 5 implementation boundary.** Xue Gong, Xin Zhang, Qianmei Wu, Fan Zhang, Junge Xu, Qingni Shen and Zhi Zhang, “Practical Opcode-based Fault Attack on AES-NI,” IACR Transactions on Cryptographic Hardware and Embedded Systems, vol. 2025, no. 3, 2025, pp. 693–716. [doi:10.46586/tches.v2025.i3.693-716](https://doi.org/10.46586/tches.v2025.i3.693-716). Act 5 — whole cipher and implementation boundary: The specified opcode-fault model and platform assumptions explain why instruction support is not a universal fault-resistance claim.
+- **Secondary explanation.** CEO Economy (10 December 2026). [AES and SHA-2, the other half of encryption](https://ceoeconomy.com/article/aes-sha-symmetric-encryption-hashing-explained-quantum-grover). The standard and original research above support the technical claims.
+
+<!-- END GENERATED FURTHER READING -->
+
+The list lives in `src/reading.json`; `npm run reading:write` writes it here and
+into the page, and `docs/doi-verification.json` holds one bibliographic record per DOI.
 
 ## Related Demos
 
-- [Clock Arithmetic](https://systemslibrarian.github.io/crypto-lab-clock-arithmetic/) — integer modular arithmetic beside polynomial arithmetic.
-- [AES Modes](https://systemslibrarian.github.io/crypto-lab-aes-modes/) — build encryption schemes from a block cipher.
-- [AEGIS Gate](https://systemslibrarian.github.io/crypto-lab-aegis-gate/) — one genuine AES round inside another construction.
-- [Glass Box](https://systemslibrarian.github.io/crypto-lab-glass-box/) — white-box implementation attacks and key-schedule inversion.
-- [Sleeve Check](https://systemslibrarian.github.io/crypto-lab-sleeve-check/) — the S-box’s construction choices.
-- [Biham Lens](https://systemslibrarian.github.io/crypto-lab-biham-lens/) and [Matsui Line](https://systemslibrarian.github.io/crypto-lab-matsui-line/) — how differential and linear biases support attacks.
-- [Power Trace](https://systemslibrarian.github.io/crypto-lab-power-trace/) and [Masked Core](https://systemslibrarian.github.io/crypto-lab-masked-core/) — implementation leakage and countermeasures.
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [AES Modes](https://systemslibrarian.github.io/crypto-lab-aes-modes/)
+- [Sleeve Check](https://systemslibrarian.github.io/crypto-lab-sleeve-check/)
+- [Biham Lens](https://systemslibrarian.github.io/crypto-lab-biham-lens/)
+- [Matsui Line](https://systemslibrarian.github.io/crypto-lab-matsui-line/)
+- [Glass Box](https://systemslibrarian.github.io/crypto-lab-glass-box/)
+- [Power Trace](https://systemslibrarian.github.io/crypto-lab-power-trace/)
+
+<!-- END GENERATED RELATED DEMOS -->
+
+Also: [Clock Arithmetic](https://systemslibrarian.github.io/crypto-lab-clock-arithmetic/) — integer modular arithmetic beside polynomial arithmetic;
+[AEGIS Gate](https://systemslibrarian.github.io/crypto-lab-aegis-gate/) — one genuine AES round inside another construction;
+[Masked Core](https://systemslibrarian.github.io/crypto-lab-masked-core/) — implementation countermeasures.
 
 ## Build & Verify
 
@@ -112,7 +129,7 @@ node scripts/check-mutations.mjs
 node scripts/measure-performance.mjs
 ```
 
-Seventy-two unit cases check all FIPS words and intermediate states, 400 seeded WebCrypto comparisons, 200 AES-192 round trips, exhaustive finite-field facts, all 69 minors, 200 seeded ablation-property cases, oracle import/arity and victim-key independence boundaries, held-out ordering/transcript separation, a memorising-attack canary, independently reconstructed invertible controls, singular and partial-codebook refusals, DFA recovery, the IFA/SIFA mechanisms, the Challenge contract and all five reading records. Nineteen native-Python cases independently reproduce the browser fixture, verify library AES against FIPS, run the known solution and the two controls through `run_game.py`, check each win condition, limit and message, and show that a program in the separate process cannot reach the game. Forty-one browser tests independently recompute attack/control rows, fault witnesses and SIFA rankings, inspect all key words and both S-box tables (including fixed SHA-256 digests), verify every AddRoundKey XOR and field computation, and cover the Challenge result lifecycle, named runtime errors, lazy base-path assets, legacy links, sharing and visible Further reading. Accessibility drives scan all ten acts, expanded results, the completed/error Challenge and reading section at desktop and narrow widths: axe A/AA and landmarks, measured visible/hidden text and nontext contrast, keyboard scrollers, focus and reflow. The nontext baseline is empty.
+Seventy-two unit cases check all FIPS words and intermediate states, 400 seeded WebCrypto comparisons, 200 AES-192 round trips, exhaustive finite-field facts, all 69 minors, 200 seeded ablation-property cases, oracle import/arity and victim-key independence boundaries, held-out ordering/transcript separation, a memorising-attack canary, independently reconstructed invertible controls, singular and partial-codebook refusals, DFA recovery, the IFA/SIFA mechanisms, the Challenge contract and all six reading records. Nineteen native-Python cases independently reproduce the browser fixture, verify library AES against FIPS, run the known solution and the two controls through `run_game.py`, check each win condition, limit and message, and show that a program in the separate process cannot reach the game. Forty-one browser tests independently recompute attack/control rows, fault witnesses and SIFA rankings, inspect all key words and both S-box tables (including fixed SHA-256 digests), verify every AddRoundKey XOR and field computation, and cover the Challenge result lifecycle, named runtime errors, lazy base-path assets, legacy links, sharing and visible Further reading. Accessibility drives scan all ten acts, expanded results, the completed/error Challenge and reading section at desktop and narrow widths: axe A/AA and landmarks, measured visible/hidden text and nontext contrast, keyboard scrollers, focus and reflow. The nontext baseline is empty.
 
 Sixty-one scripted mutations cover the original cases, every test-honesty survivor, the DFA mechanism, the SIFA ranker, all Challenge win-condition boundaries and what the Challenge oracle discloses. Each must build into a different artifact, fail a named assertion with retries disabled, restore byte-for-byte, and pass its owning test again. `mutation-evidence.json` records executed results and named owning tests; [AUDIT_VERIFICATION.md](AUDIT_VERIFICATION.md) maps the added cases to their owners. The AES-256-only mutant also runs AES-128 controls to prove those paths still pass. GitHub Pages deployment depends on the complete unit/build/browser/mutation gate; grouped Dependabot changes use that same gate and explicitly dispatch deployment after merge.
 

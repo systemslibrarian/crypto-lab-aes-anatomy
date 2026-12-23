@@ -1,0 +1,56 @@
+[
+  {
+    "label": "Acts 1, 2, 4, 5 and Challenge",
+    "citation": "National Institute of Standards and Technology (US), “Advanced Encryption Standard (AES),” FIPS 197 Update 1, 2023.",
+    "doi": "10.6028/NIST.FIPS.197-upd1",
+    "catalogId": "CL11485",
+    "checkedUtc": "2026-12-13",
+    "note": "Act 1 — byte arithmetic: The standard defines the byte, state and finite-field conventions used throughout the arithmetic exhibit. Act 2 — S-box construction: Section 5 gives the S-box construction and tables against which this exhibit checks all entries. Act 4 — key expansion: The key-expansion section and its first appendix define the AES-128 schedule and published example. Act 5 — whole cipher and implementation boundary: Sections 5 and 6 define the complete cipher and inverse-cipher transformations used by the trace and vectors. Challenge: Appendix A.1 supplies the schedule relation reversed after the last-round key is recovered."
+  },
+  {
+    "label": "Acts 3 and 10",
+    "citation": "Joan Daemen and Vincent Rijmen, “AES and the Wide Trail Design Strategy,” Lecture Notes in Computer Science, 2002, pp. 108–109.",
+    "doi": "10.1007/3-540-46035-7_7",
+    "catalogId": "CL18852",
+    "checkedUtc": "2026-12-13",
+    "note": "Act 3 — diffusion and trails: The paper explains the layer roles and the four-round active-S-box bound behind the exhibit’s structural trail check. Act 10 — reduced-round integral: The design argument separates the bounded reduced-round trail exercise from a claim about full AES."
+  },
+  {
+    "label": "Act 8 and Challenge",
+    "citation": "Christophe Giraud and Adrian Thillard, “Piret and Quisquater’s DFA on AES Revisited,” IACR Cryptology ePrint Archive, Report 2010/440, 2010.",
+    "doi": null,
+    "officialSource": "https://eprint.iacr.org/2010/440",
+    "linkLabel": "Official source (no DOI)",
+    "noDoiReason": "IACR Cryptology ePrint Archive report without a DOI.",
+    "catalogId": "CL4297",
+    "checkedUtc": "2026-12-13",
+    "note": "Act 8 — differential fault recovery: The basic chosen-location attack on pp. 3–5 supplies the last-round differential equations used by this recovery exhibit. Challenge: The Challenge implements the paper’s basic quartet filtering under a declared one-byte, chosen-location late-round fault model."
+  },
+  {
+    "label": "Act 9",
+    "citation": "Christoph Dobraunig, Maria Eichlseder, Thomas Korak, Stefan Mangard, Florian Mendel and Robert Primas, “SIFA: Exploiting Ineffective Fault Inductions on Symmetric Cryptography,” IACR Transactions on Cryptographic Hardware and Embedded Systems, 2018, pp. 547–572.",
+    "doi": "10.46586/tches.v2018.i3.547-572",
+    "catalogId": "CL192",
+    "checkedUtc": "2026-12-13",
+    "note": "Act 9 — ineffective-fault selection: The ineffective-fault model and AES experiments motivate the accepted-output selection mechanism and its stated limits."
+  },
+  {
+    "label": "Act 5 implementation boundary",
+    "citation": "Xue Gong, Xin Zhang, Qianmei Wu, Fan Zhang, Junge Xu, Qingni Shen and Zhi Zhang, “Practical Opcode-based Fault Attack on AES-NI,” IACR Transactions on Cryptographic Hardware and Embedded Systems, vol. 2025, no. 3, 2025, pp. 693–716.",
+    "doi": "10.46586/tches.v2025.i3.693-716",
+    "catalogId": "CL1087",
+    "checkedUtc": "2026-12-13",
+    "note": "Act 5 — whole cipher and implementation boundary: The specified opcode-fault model and platform assumptions explain why instruction support is not a universal fault-resistance claim."
+  },
+  {
+    "label": "Secondary explanation",
+    "citation": "CEO Economy (10 December 2026).",
+    "doi": null,
+    "officialSource": "https://ceoeconomy.com/article/aes-sha-symmetric-encryption-hashing-explained-quantum-grover",
+    "linkLabel": "AES and SHA-2, the other half of encryption",
+    "noDoiReason": "Web article without a DOI.",
+    "catalogId": null,
+    "checkedUtc": "2026-12-12",
+    "note": "The standard and original research above support the technical claims."
+  }
+]
