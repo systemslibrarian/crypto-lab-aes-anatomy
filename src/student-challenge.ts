@@ -5,17 +5,23 @@ import { withReading } from './reading';
 
 export const PYTHON_STARTER = `def recover(oracle) -> bytes:
     model = oracle.info(None)
-    plaintext = model["plaintext"]
-    first_pair = oracle.fault(0)
-    # TODO: collect two pairs for every column, solve the last-round
-    # inverse-S-box equations, and reverse the AES-128 key schedule.
-    _ = plaintext, first_pair
+    # model is a dict: plaintext (16 bytes), fault_round, fault_stage, row, columns
+    pair = oracle.fault(0)
+    # pair is a dict: column, row, correct (16 bytes), faulty (16 bytes)
+    print(pair["correct"].hex(), pair["faulty"].hex())
+    # TODO: call oracle.fault(column) exactly twice for every column 0 to 3,
+    # find the four round-10 key bytes of each column from its two pairs,
+    # then run the AES-128 key schedule backwards to get the 16-byte key.
     return bytes(16)
 `;
 
 /** Known-good chosen-location DFA program. Kept visible by the required Show
  * solution disclosure and mirrored byte-for-byte in the take-home kit. */
-export const PYTHON_DFA_ATTACK = `def _gf_mul(a, b):
+export const PYTHON_DFA_ATTACK = `# Worked solution: differential fault analysis of AES-128 with a byte fault
+# just before MixColumns in round 9 (Piret and Quisquater's attack).
+
+# Multiplication in GF(2^8), the byte field of AES.
+def _gf_mul(a, b):
     out = 0
     for _ in range(8):
         if b & 1:
@@ -47,11 +53,17 @@ def _make_sboxes():
     return tuple(forward), tuple(inverse)
 
 _SBOX, _INV_SBOX = _make_sboxes()
+# MixColumns turns a fault byte f in row 0 into the differences 2f, f, f, 3f
+# in the four bytes of its column.
 _MIX_COLUMN = (2, 1, 1, 3)
 
+# After the last ShiftRows, the four bytes of a column sit at these ciphertext positions.
 def _positions(column):
     return tuple(row + 4 * ((column - row) % 4) for row in range(4))
 
+# All guesses (four bytes of the round-10 key) that fit one correct/faulty pair.
+# For a key-byte guess k, undo the last round on both ciphertext bytes with the
+# inverse S-box; the XOR of the two results must be 2f, f, f or 3f for one f.
 def _quartets(pair, column):
     correct = pair["correct"]
     faulty = pair["faulty"]
@@ -63,6 +75,7 @@ def _quartets(pair, column):
             by_difference.setdefault(difference, []).append(key_byte)
         tables.append(by_difference)
 
+    # Try every nonzero fault byte f and keep the guesses that fit all four rows.
     candidates = set()
     for fault in range(1, 256):
         choices = [tables[row].get(_gf_mul(_MIX_COLUMN[row], fault), ()) for row in range(4)]
@@ -81,6 +94,7 @@ def _rcon(round_number):
         value = ((value << 1) ^ (0x11b if value & 0x80 else 0)) & 0xff
     return value
 
+# Run the AES-128 key schedule backwards: w[i - 4] = w[i] XOR T(w[i - 1]).
 def _reverse_schedule(round_10_key):
     words = [None] * 44
     for index in range(40, 44):
@@ -104,47 +118,49 @@ def recover(oracle) -> bytes:
     for column in range(4):
         first = _quartets(oracle.fault(column), column)
         second = _quartets(oracle.fault(column), column)
+        # One pair leaves about 2^8 guesses; the right guess fits both pairs.
         survivors = first & second
         if len(survivors) != 1:
             raise ValueError("The two fault pairs did not isolate one key quartet.")
         quartet = next(iter(survivors))
         for row, position in enumerate(_positions(column)):
             round_10_key[position] = quartet[row]
+    # The whole round-10 key gives the AES-128 key.
     return _reverse_schedule(round_10_key)
 `;
 
 const exercise: StudentExercise<Uint8Array> = {
   id: 'aes-dfa-recover',
   label: 'Chosen-location AES-128 fault recovery',
-  description: 'Recover a fresh AES-128 master key from two declared late-round fault pairs per state column.',
+  description: 'Recover a fresh AES-128 key from two faulty ciphertexts for each of the four state columns.',
   inputHint:
-    'Every trial samples a fresh uniform 16-byte key, known plaintext, held-out block and two distinct nonzero byte faults per column. The fault row and stage are public; the key and fault values remain hidden.',
+    'Every game draws a fresh random 16-byte key, a known plaintext, a held-out block and two different nonzero fault bytes for each column. Where the fault hits is public (round 9, row 0 of the column you choose, just before MixColumns). The key and the fault bytes stay hidden.',
   apiHint:
     'async function attack(oracle) returns a 16-byte Uint8Array. info(null) returns the known plaintext and fault model. fault(column) accepts 0 through 3, exactly twice per column.',
   metric: {
     kind: 'recovery',
     explanation:
-      'Recovery success is the fraction of fresh trials whose 16 returned bytes exactly reproduce the sampled AES-128 key and encrypt a fresh held-out block. The Wilson interval describes sampling variation; a random key has success probability 2^−128.',
+      'Success rate is the share of games that you win: you made all eight fault calls, and your 16 bytes are exactly the hidden key (the page also checks them on a fresh held-out block). The Wilson interval shows how much this rate can change by chance. A random 16-byte guess wins with probability 2^−128.',
   },
   card: withReading('challenge', {
-    construction: 'AES-128 with one chosen-location byte fault before round-9 MixColumns',
-    game: 'Recover the exact 16-byte master key, then pass an independent held-out encryption check.',
-    budget: 'One info call and exactly two fault calls for each of four columns.',
-    predict: 'The published quartet-intersection program succeeds exactly in this toy model; a uniform random 16-byte return succeeds with probability 2^−128.',
+    construction: 'AES-128 with one byte fault in row 0 of a chosen column, just before MixColumns in round 9',
+    game: 'Return the exact 16-byte AES-128 key. The page also checks your key on a fresh held-out block. You win only if you made all eight fault calls.',
+    budget: 'One info call and exactly two fault calls for each of the four columns: 8 fault calls in every game.',
+    predict: 'For one column, how many guesses for its four round-10 key bytes does one faulty ciphertext leave, and how many survive two? How often should a random 16-byte answer win?',
   }),
   starter: 'async function attack(_oracle) { return new Uint8Array(16); }',
   python: {
     starter: PYTHON_STARTER,
     apiHint:
-      'def recover(oracle) -> bytes returns exactly 16 bytes. info(None) returns plaintext bytes, fault_round, fault_stage, row and columns. fault(column: int) returns correct and faulty ciphertext bytes; use it exactly twice for every column 0–3.',
+      'def recover(oracle) -> bytes returns exactly 16 bytes. oracle.info(None), once per game, returns a dict with plaintext (bytes), fault_round, fault_stage, row and columns. oracle.fault(column) takes the column 0, 1, 2 or 3 and returns a dict with column, row, correct and faulty (16 bytes each). Call it exactly twice for every column.',
   },
   worked: {
     source: 'async function attack(_oracle) { return new Uint8Array(16); }',
     pythonSource: PYTHON_DFA_ATTACK,
     title: 'Intersect two quartets per column, then reverse the key schedule',
-    prediction: 'Exact recovery in the declared chosen-location toy fault model.',
+    prediction: 'Close to 100%. In almost every game, two faulty ciphertexts leave exactly one guess for each column. In a very rare game two guesses are left; this program then stops with an error.',
     explanation:
-      'Each pair constrains four last-round-key bytes through the inverse S-box and one MixColumns fault vector. Two distinct faults isolate each quartet; the complete round-10 key determines the AES-128 master key. This is not a physical fault-injection claim or a break of fault-free AES.',
+      'A fault in one byte before MixColumns changes four ciphertext bytes. For each guess of those four round-10 key bytes, the program undoes the last round with the inverse S-box and tests whether the four differences fit one fault byte times the MixColumns column (2, 1, 1, 3). One faulty ciphertext leaves about 2^8 guesses for a column; a second one with a different fault leaves only the right guess. The whole round-10 key then gives the AES-128 key when you run the key schedule backwards. An implementation that computes twice and compares (tab 8 shows this check) can refuse to release a faulty ciphertext; then this program gets nothing to work with. The fault here is simulated in software: this is not a physical attack, and it does not break AES without faults.',
   },
   createGame: () => createDfaChallenge(),
 };
@@ -158,26 +174,26 @@ export function mountDfaChallenge(panel: HTMLElement): void {
     level: 'Intermediate',
     heading: 'Challenge',
     kicker: 'STUDENT-WRITTEN PYTHON',
-    goal: 'Write a Python differential-fault attack and measure exact AES-128 key recovery.',
+    goal: 'Write a Python differential fault attack that recovers a fresh AES-128 key, and measure how often it works.',
     intro:
-      'A late byte fault leaves a four-byte pattern in the ciphertext. Your program receives correct and faulty outputs from a precisely declared toy fault model, then returns the hidden master key. Repeating the game with fresh keys measures whether the differential equations and key-schedule reversal work end to end.',
+      'A fault is an error made on purpose while AES runs. Here one byte is changed in round 9, just before MixColumns, and four bytes of the ciphertext change. Your program gets the correct ciphertext and two faulty ciphertexts for each of the four columns. From them it finds the last round key, runs the key schedule backwards and returns the 16-byte AES-128 key.',
     rules:
-      'Every trial samples a fresh AES-128 key, plaintext, held-out block and fault values. Invalid calls, an incomplete transcript, a wrong return type, an exception or a timeout fail closed. Success applies only to this chosen-location browser model; it does not say that ordinary AES encryption is broken.',
+      'Every game uses a fresh random key, plaintext, held-out block and fault bytes. You win a game when you made all eight fault calls and your 16 bytes are exactly the hidden key. A wrong call, a wrong return type, an error in your program or a game longer than 4 seconds stops the batch, and that game is never counted as a win. A win shows only that this simulated fault leaks the key; it does not mean that AES without faults is broken.',
     runtimeHint:
-      'Every trial receives a fresh Python namespace and game. Python runs in an isolated worker with an external deadline; a timeout terminates it and a later Run starts clean.',
+      'Every game starts your program again with a fresh Python namespace and a fresh game. Python runs in a separate worker. A game may take at most 4 seconds; a slower game is stopped, and the next Run starts clean.',
     traceHint:
-      'The transcript contains only the public model, call locations and ciphertext pairs. It never exports the sampled key, fault values or held-out block.',
+      'This record shows only what your program saw: the public fault model, the columns you asked for and the ciphertext pairs. The key, the fault bytes and the held-out block are never shown or exported.',
     languages: ['python'],
     classroom: {
       title: 'A classroom experiment',
       steps: [
-        'Derive the four affected ciphertext positions for one state column.',
-        'Filter a last-round-key quartet with each correct/faulty pair.',
-        'Intersect two candidate sets per column and reverse the AES-128 schedule.',
-        'Compare measured exact recovery with the random-key baseline.',
+        'For one column, work out which four ciphertext bytes a fault changes.',
+        'For one correct and faulty pair, list the guesses for those four round-10 key bytes that fit some nonzero fault byte.',
+        'Keep only the guesses that fit both pairs of the column, then run the AES-128 key schedule backwards.',
+        'Compare your measured success rate with the chance of a random 16-byte guess.',
       ],
       handIn:
-        'Submit your Python program, prediction, completed run identifier, successes and Wilson interval, plus a paragraph naming the fault assumptions that make this recovery possible.',
+        'Hand in your Python program, your prediction, the exported experiment JSON (it holds your wins and the Wilson interval), and one paragraph that names the fault assumptions that make this recovery possible.',
     },
     defaultTrials: 10,
     maxTrials: 50,

@@ -1,5 +1,13 @@
 # AES Anatomy test-honesty verification
 
+## Python Challenge review — 2026-12-23
+
+- The take-home kit passed the game object itself to the student program, so `oracle._key`, a heap search for the game or a patched `finish` won every game without the attack. `python/run_game.py` now runs the program in a separate Python process that sees only `info` and `fault`; values cross in the page's format (a `bytearray` answer is bytes, a whole float column is an integer), the first broken rule stops the batch even when caught, and a game has 4 seconds, as on the page. 23 odd programs (wrong types, extra calls, big numbers, async, no info call, bytes subclasses, time-outs) were run on the page and in the kit and were decided alike.
+- `python/oracle.py` uses the page's check order and messages and returns the page's titles.
+- A mistake that let an incomplete fault transcript win with the right key survived every test; a new test owns it. Three new mutation cases cover it and what `info` and `fault` disclose (61 cases).
+- New tests: the exact public fields of `info` and `fault`, two controls without the key idea (one pair without the intersection; the round-10 key without the reversed schedule), misuse words, crypto randomness in default games, and 13 new kit tests (18 in all).
+- Student text rewritten in plain words; the worked solution is commented.
+
 ## Python Challenge and Further reading rollout — 2026-12-13
 
 Clean implementation commit: `6260a5db9e06846af63069fed3b60255336e3ee4`. The rollout adds the shared Python-only Recover panel, a Worker-isolated AES-128 chosen-location DFA game, a matching native kit, and one data-owned Further reading section outside `<main>`. It does not modify `.github/workflows/*` or the existing AES claims that remain blocked by the five-source review cap.

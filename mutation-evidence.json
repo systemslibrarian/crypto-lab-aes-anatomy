@@ -2,11 +2,11 @@
   {
     "name": "xtime unconditional reduction",
     "sourceDiff": "diff --git a/src/gf/gf256.ts b/src/gf/gf256.ts\nindex 7d3ed2b..e88f1b9 100644\n--- a/src/gf/gf256.ts\n+++ b/src/gf/gf256.ts\n@@ -1,7 +1,7 @@\n /** FIPS 197-upd1 §4: coefficients in GF(2), modulus x^8+x^4+x^3+x+1. */\n export const add = (a: number, b: number) => a ^ b;\n export function xtime(a: number): number {\n-  return ((a << 1) ^ (a & 0x80 ? 0x1b : 0)) & 255;\n+  return ((a << 1) ^ 0x1b) & 255;\n }\n export function mul(a: number, b: number): number {\n   let v = 0;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "05ba6b2d98082e089cc4c0ed231ebfc550330a7382a0f3a3309a31f5bed1506d",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "16069c19fbc3d38cd3cb7698fae3e058bb32ef2c6dac6a9d03efd68d43de3887",
     "owningTest": "FIPS GF256|FIPS all256",
     "failedTests": [
-      "   × FIPS GF256 facts and every inverse by independent exponent route 3ms",
+      "   × FIPS GF256 facts and every inverse by independent exponent route 124ms",
       " FAIL  src/aes/core.test.ts > FIPS GF256 facts and every inverse by independent exponent route"
     ],
     "assertionFailure": true,
@@ -16,11 +16,11 @@
   {
     "name": "ShiftRows right",
     "sourceDiff": "diff --git a/src/aes/state.ts b/src/aes/state.ts\nindex 5d553f3..32fd7d6 100644\n--- a/src/aes/state.ts\n+++ b/src/aes/state.ts\n@@ -28,7 +28,7 @@ export function xor(a: Block, b: Block): Block {\n export const equal = (a: Block, b: Block) => a.length === b.length && a.every((x, i) => x === b[i]);\n export function shiftRows(a: Block): Block {\n   const b = new Uint8Array(16);\n-  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) b[r + 4 * c] = a[r + 4 * ((c + r) % 4)];\n+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) b[r + 4 * c] = a[r+4*((c+4-r)%4)];\n   return b;\n }\n export function invShiftRows(a: Block): Block {\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "5a897175b88f5e28106681f83f439de38620f9a7d093c2e33f665c4dd6c59561",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "49d9a3ba2eb8e04b154281e9fe9af47c2d08965dea65839b875f11a0b663f72e",
     "owningTest": "FIPS Appendix B",
     "failedTests": [
-      "   × FIPS Appendix B every intermediate and omitted final MixColumns 4ms",
+      "   × FIPS Appendix B every intermediate and omitted final MixColumns 82ms",
       " FAIL  src/aes/core.test.ts > FIPS Appendix B every intermediate and omitted final MixColumns"
     ],
     "assertionFailure": true,
@@ -30,14 +30,14 @@
   {
     "name": "MixColumns in final round",
     "sourceDiff": "diff --git a/src/aes/cipher.ts b/src/aes/cipher.ts\nindex 4f63100..db373a3 100644\n--- a/src/aes/cipher.ts\n+++ b/src/aes/cipher.ts\n@@ -49,7 +49,7 @@ export function cipher(\n         config.sbox === \"real\" ? SBOX[x] : config.sbox === \"affineOnly\" ? AFFINE[x] : x,\n       ),\n       shift = config.shiftRows ? shiftRows(sub) : sub.slice(),\n-      mix = config.mixColumns && round < Nr ? mixColumns(shift) : null,\n+      mix = config.mixColumns&&round<=Nr ? mixColumns(shift) : null,\n       beforeKey = mix ?? shift;\n     state = xor(beforeKey, roundKeys[round]);\n     trace?.push({\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "57eae49273942cd5986c144d50881609982be195ed322b4ae8e63d7bcd43a587",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "e18276f61fe5e23c2f1b611a355d722de74df18d2dd719ec36be403796f3ab62",
     "owningTest": "FIPS Appendix B|FIPS 2001 Appendix C",
     "failedTests": [
-      "   × FIPS Appendix B every intermediate and omitted final MixColumns 5ms",
-      "   × FIPS 2001 Appendix C AES128 1ms",
-      "   × FIPS 2001 Appendix C AES192 0ms",
-      "   × FIPS 2001 Appendix C AES256 0ms",
+      "   × FIPS Appendix B every intermediate and omitted final MixColumns 110ms",
+      "   × FIPS 2001 Appendix C AES128 39ms",
+      "   × FIPS 2001 Appendix C AES192 1ms",
+      "   × FIPS 2001 Appendix C AES256 26ms",
       " FAIL  src/aes/core.test.ts > FIPS Appendix B every intermediate and omitted final MixColumns",
       " FAIL  src/aes/core.test.ts > FIPS 2001 Appendix C AES128",
       " FAIL  src/aes/core.test.ts > FIPS 2001 Appendix C AES192",
@@ -54,12 +54,12 @@
       "FIPS 2001 Appendix C AES128"
     ],
     "sourceDiff": "diff --git a/src/aes/keyExpansion.ts b/src/aes/keyExpansion.ts\nindex 74fcf6d..24d4227 100644\n--- a/src/aes/keyExpansion.ts\n+++ b/src/aes/keyExpansion.ts\n@@ -39,7 +39,7 @@ export function expand(key: Uint8Array) {\n       rc = rcon;\n       temp[0] ^= rcon;\n       rcon = xtime(rcon);\n-    } else if (Nk === 8 && i % Nk === 4) {\n+    } else if (Nk===0&&i%Nk===4) {\n       extra = true;\n       substituted = temp.map((x) => SBOX[x]);\n       temp = substituted.slice();\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "9dca9cee8b4543a6d1aabe15b9cb1620915c11be5373a0dfebfd7099908a98aa",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "ba453b1ab383e3a39e41a808295fdb2599374bf45789b4a9b79e372d0734dcef",
     "owningTest": "FIPS Appendix A|FIPS 2001 Appendix C",
     "failedTests": [
-      "   × FIPS Appendix A3 every expanded word 4ms",
-      "   × FIPS 2001 Appendix C AES256 1ms",
+      "   × FIPS Appendix A3 every expanded word 90ms",
+      "   × FIPS 2001 Appendix C AES256 19ms",
       " FAIL  src/aes/core.test.ts > FIPS Appendix A3 every expanded word",
       " FAIL  src/aes/core.test.ts > FIPS 2001 Appendix C AES256"
     ],
@@ -70,11 +70,11 @@
   {
     "name": "Inverse forward keys",
     "sourceDiff": "diff --git a/src/aes/cipher.ts b/src/aes/cipher.ts\nindex 4f63100..edcffd8 100644\n--- a/src/aes/cipher.ts\n+++ b/src/aes/cipher.ts\n@@ -80,7 +80,7 @@ export function invCipher(\n   fault: \"none\" | \"forwardKeys\" | \"wrongMix\" = \"none\",\n ): Block {\n   if (input.length !== 16) throw Error(\"AES block must be exactly 16 bytes.\");\n-  const keys = fault === \"forwardKeys\" ? roundKeys : roundKeys.slice().reverse();\n+  const keys = fault === \"forwardKeys\" ? roundKeys : roundKeys.slice();\n   let state = xor(input, keys[0]);\n   trace?.push({ round: 0, layer: \"AddRoundKey\", state: state.slice(), key: keys[0] });\n   for (let round = 1; round < keys.length; round++) {\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "e9d83beb0101769d39d6632b48bb388e85632903e4dc0ff93c370e7348d1ef20",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "2c2919136ec9d14e73febde60af789fb1ec6549f66dd835ee9136988d77703d4",
     "owningTest": "Inverse correct",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:239:1 › Inverse correct, forward-key and wrong-mix modes show computed mismatches (5.2s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:239:1 › Inverse correct, forward-key and wrong-mix modes show computed mismatches (6.3s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -83,11 +83,11 @@
   {
     "name": "Affine second oracle query",
     "sourceDiff": "diff --git a/src/attack/affine.ts b/src/attack/affine.ts\nindex e73e999..c5d62fa 100644\n--- a/src/attack/affine.ts\n+++ b/src/attack/affine.ts\n@@ -22,7 +22,7 @@ export async function recoverAffine(\n       });\n   const plaintext = makeOwnKey(),\n     ciphertext = await oracle(plaintext),\n-    offset = pack(ciphertext) ^ apply(columns, pack(plaintext)),\n+    offset=pack(await oracle(zero))^apply(columns,0n),\n     inversion = invert(columns);\n   return {\n     kind: \"decrypt\",\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "83fa374ba06ceffdf3a0c39fae6fce938c3775782089eb590d7f70fb686c8b3b",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "e4a8a5407b52588d66b78ff8725d1b478f9aedd8fb497c645974155b8ab2d96f",
     "owningTest": "Independent browser recomputation: noSub",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (5.4s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (7.3s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -96,14 +96,14 @@
   {
     "name": "Attack receives victim key",
     "sourceDiff": "diff --git a/src/harness.ts b/src/harness.ts\nindex 56a79b3..d037e96 100644\n--- a/src/harness.ts\n+++ b/src/harness.ts\n@@ -54,7 +54,7 @@ export async function runBreak(\n     const config = control ? REAL : VARIANTS[variant],\n       victim = createVictim(victimKey, config),\n       ownSource = seeded(seed ^ 0x6c8e9cf5),\n-      drawOwnKey = () => ownSource(16),\n+      drawOwnKey = () => ownSource(16).map((_, i) => victimKey[i]),\n       makeOwnKey = () => {\n         const bytes = drawOwnKey();\n         hooks.onOwnKey?.(bytes.slice());\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "8b70a953340db0b718983925514c7c429bebf73802de260c1adabea5270c9523",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "67799db93ccd8d5445a07c93d1df2a66c0634d14a843b44a2678273229d104cf",
     "owningTest": "Invariant 3: attacker inputs are independent of the victim key",
     "owningTests": [
       "Invariant 3: attacker inputs are independent of the victim key"
     ],
     "failedTests": [
-      "   × Invariant 3: attacker inputs are independent of the victim key 50ms",
+      "   × Invariant 3: attacker inputs are independent of the victim key 1040ms",
       " FAIL  src/invariants.test.ts > Invariant 3: attacker inputs are independent of the victim key"
     ],
     "assertionFailure": true,
@@ -113,14 +113,14 @@
   {
     "name": "Heldout constructed before attack",
     "sourceDiff": "diff --git a/src/harness.ts b/src/harness.ts\nindex 56a79b3..087f3ef 100644\n--- a/src/harness.ts\n+++ b/src/harness.ts\n@@ -60,6 +60,7 @@ export async function runBreak(\n         hooks.onOwnKey?.(bytes.slice());\n         return bytes;\n       };\n+    const earlyHeldout = hooks.generator ? hooks.generator(heldoutSeed(seed)) : new HeldoutGenerator(heldoutSeed(seed));\n     const choose = seeded(seed ^ 0x45d9f3b);\n     let queries = 0;\n     const oracle = async (p: Block) => {\n@@ -76,10 +77,7 @@ export async function runBreak(\n     else recovered = await recoverBytes(oracle, count);\n     // The promise has resolved; only now may the verifier construct its separate stream.\n     hooks.afterAttack?.();\n-    const heldout = hooks.generator\n-        ? hooks.generator(heldoutSeed(seed))\n-        : new HeldoutGenerator(heldoutSeed(seed)),\n-      rows: HeldoutRow[] = [];\n+    const heldout = earlyHeldout, rows: HeldoutRow[] = [];\n     for (let i = 0; i < 32; i++) {\n       const plaintext =\n           recovered.kind === \"forge\" ? heldout.splice(recovered.known) : heldout.block(),\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "950343e2fd4dfbc8ca3d928ec600bdae63f52aa8e36cebf00a70fd47e39bd3e4",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "1f307b4ddfa0235b127c66216fa72fe211138cc2c9dc9f480837c3c83277a968",
     "owningTest": "Heldout stream",
     "owningTests": [
       "Heldout stream is constructed only after attack promise resolves, for both runs"
     ],
     "failedTests": [
-      "   × Heldout stream is constructed only after attack promise resolves, for both runs 25ms",
+      "   × Heldout stream is constructed only after attack promise resolves, for both runs 382ms",
       " FAIL  src/invariants.test.ts > Heldout stream is constructed only after attack promise resolves, for both runs"
     ],
     "assertionFailure": true,
@@ -130,11 +130,11 @@
   {
     "name": "NoShift also removes MixColumns",
     "sourceDiff": "diff --git a/src/aes/cipher.ts b/src/aes/cipher.ts\nindex 4f63100..0dd4026 100644\n--- a/src/aes/cipher.ts\n+++ b/src/aes/cipher.ts\n@@ -10,7 +10,7 @@ export const VARIANTS: Record<string, Config> = {\n   real: REAL,\n   noSub: { ...REAL, sbox: \"identity\" },\n   affine: { ...REAL, sbox: \"affineOnly\" },\n-  noShift: { ...REAL, shiftRows: false },\n+  noShift:{...REAL,shiftRows:false,mixColumns:false},\n   noMix: { ...REAL, mixColumns: false },\n };\n export interface Round {\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "84061305443213346d70de8e2cda167bd8161163c8a24a7d70053fcf485a3de8",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "98c10b0e4e43af07ea535f2d730bf8cc7f9378a093ddbdd9a7db8d96406e7e2b",
     "owningTest": "Labelled ablation",
     "failedTests": [
-      "   × Labelled ablation cross-checks keep the real key schedule 7ms",
+      "   × Labelled ablation cross-checks keep the real key schedule 24ms",
       " FAIL  src/aes/core.test.ts > Labelled ablation cross-checks keep the real key schedule"
     ],
     "assertionFailure": true,
@@ -144,11 +144,11 @@
   {
     "name": "Skipped realAES control and hardcoded zero",
     "sourceDiff": "diff --git a/src/harness.ts b/src/harness.ts\nindex 56a79b3..b3f5a7e 100644\n--- a/src/harness.ts\n+++ b/src/harness.ts\n@@ -117,5 +117,5 @@ export async function runBreak(\n       singular: recovered.inverse === null ? singularVerdict(control) : null,\n     };\n   };\n-  return { broken: await run(false), control: await run(true) };\n+  return {broken:await run(false),control:{...await run(false),control:true,rows:[] as HeldoutRow[],successes:0}};\n }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "8a4c11345ba716decc474e33a1950d40f0ffb3a8639e8c61d33b2472a35a7990",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "5fdd462b27dc139fc0566af1cb4674fb0aceb8192add1ad70f6ab0e974d35e8b",
     "owningTest": "Independent browser recomputation: noSub",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (520ms)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (3.6s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -157,12 +157,12 @@
   {
     "name": "WebCrypto reversed key",
     "sourceDiff": "diff --git a/src/crosscheck.ts b/src/crosscheck.ts\nindex 516500e..721aba5 100644\n--- a/src/crosscheck.ts\n+++ b/src/crosscheck.ts\n@@ -5,7 +5,7 @@ export async function webCryptoCheck(key: Block, plaintext: Block) {\n   const own = cipher(plaintext, expand(key).roundKeys);\n   let k: CryptoKey;\n   try {\n-    k = await crypto.subtle.importKey(\"raw\", Uint8Array.from(key), \"AES-CBC\", false, [\"encrypt\"]);\n+    k = await crypto.subtle.importKey('raw',Uint8Array.from(key).reverse(), \"AES-CBC\", false, [\"encrypt\"]);\n   } catch (error) {\n     if (\n       key.length === 24 &&\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "4d500b1238477ef2532b528c6c7395ecc494e1ad2d79474740bc5add982d303d",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "b09a0fee246699197a591c864760eacd123f2b9fe7fd0e90b6f894b156c8b4cd",
     "owningTest": "Browser WebCrypto uses the printed key",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:211:3 › Browser WebCrypto uses the printed key and plaintext AES128 (5.3s)",
-      "  ✘  2 [chromium] › e2e/claims.spec.ts:211:3 › Browser WebCrypto uses the printed key and plaintext AES256 (5.3s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:211:3 › Browser WebCrypto uses the printed key and plaintext AES128 (6.3s)",
+      "  ✘  2 [chromium] › e2e/claims.spec.ts:211:3 › Browser WebCrypto uses the printed key and plaintext AES256 (6.6s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -171,11 +171,11 @@
   {
     "name": "MDS omits 3x3 minors",
     "sourceDiff": "diff --git a/src/aes/state.ts b/src/aes/state.ts\nindex 5d553f3..2f8b6b3 100644\n--- a/src/aes/state.ts\n+++ b/src/aes/state.ts\n@@ -73,8 +73,7 @@ const subsets = (size: number) =>\n   ).filter((x) => x.length === size);\n export function mdsMinors() {\n   const rows = [];\n-  for (let size = 1; size <= 4; size++)\n-    for (const r of subsets(size))\n+  for(let size=1;size<=4;size++)if(size!==3)for (const r of subsets(size))\n       for (const c of subsets(size))\n         rows.push({\n           size,\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "b5d8e459eb3ab79c4d21237875c0810703cfa67d0268ce93dfd5c96aba356679",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "29a701a9f5229e307aedd81417f140c947a9a7d7db65feacf5392ba795372f75",
     "owningTest": "MDS all69",
     "failedTests": [
-      "   × MDS all69 minors, inverse matrix, dependencies and exact order8 5ms",
+      "   × MDS all69 minors, inverse matrix, dependencies and exact order8 72ms",
       " FAIL  src/aes/core.test.ts > MDS all69 minors, inverse matrix, dependencies and exact order8"
     ],
     "assertionFailure": true,
@@ -185,11 +185,11 @@
   {
     "name": "DDT includes zero difference",
     "sourceDiff": "diff --git a/src/aes/sbox.ts b/src/aes/sbox.ts\nindex 723f90e..9c53459 100644\n--- a/src/aes/sbox.ts\n+++ b/src/aes/sbox.ts\n@@ -18,7 +18,7 @@ export const SBOX = buildSbox(),\n export function ddt(box = SBOX) {\n   const rows = Array.from({ length: 256 }, () => new Uint16Array(256));\n   for (let a = 0; a < 256; a++) for (let x = 0; x < 256; x++) rows[a][box[x] ^ box[x ^ a]]++;\n-  return { rows, max: Math.max(...rows.slice(1).map((r) => Math.max(...r))) };\n+  return { rows, max: Math.max(...rows.slice(0).map((r) => Math.max(...r))) };\n }\n const parity = (x: number) => {\n   x ^= x >>> 4;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "7bc33b1c858dad6c43d3bcb10aaa07f7a99afedbf701322670c546125fd3394c",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "06c55dc1053545def908ec035e4a1711f4320a8aeffe9b512e83126d6f2d778e",
     "owningTest": "Every field operation",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:105:1 › Every field operation and 512 computed S-box entries match FIPS (5.5s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:105:1 › Every field operation and 512 computed S-box entries match FIPS (8.0s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -198,11 +198,11 @@
   {
     "name": "Affine identity only diagonal",
     "sourceDiff": "diff --git a/src/aes/sbox.ts b/src/aes/sbox.ts\nindex 723f90e..385aaaa 100644\n--- a/src/aes/sbox.ts\n+++ b/src/aes/sbox.ts\n@@ -50,6 +50,6 @@ export function lat(box = SBOX) {\n export function affineIdentity(box: Uint8Array) {\n   let passed = 0;\n   for (let x = 0; x < 256; x++)\n-    for (let y = 0; y < 256; y++) if ((box[x ^ y] ^ box[x] ^ box[y] ^ box[0]) === 0) passed++;\n-  return { passed, total: 65536, affine: passed === 65536 };\n+    for(let y=x;y===x;y++)if ((box[x ^ y] ^ box[x] ^ box[y] ^ box[0]) === 0) passed++;\n+  return { passed, total:256,affine:passed===256 };\n }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "b94767ed847c870bb056e881080741225061ad5b8e14e6dc773185a398fa3395",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "0f326ffa8717118370952aada17ee1a3a354ef4c35ec1454b306b52a2523aee0",
     "owningTest": "FIPS all256",
     "failedTests": [
-      "   × FIPS all256 S-box and inverse entries, exhaustive DDT LAT affine facts 11ms",
+      "   × FIPS all256 S-box and inverse entries, exhaustive DDT LAT affine facts 414ms",
       " FAIL  src/aes/core.test.ts > FIPS all256 S-box and inverse entries, exhaustive DDT LAT affine facts"
     ],
     "assertionFailure": true,
@@ -212,11 +212,11 @@
   {
     "name": "Linear order stops at four",
     "sourceDiff": "diff --git a/src/aes/state.ts b/src/aes/state.ts\nindex 5d553f3..88cbd02 100644\n--- a/src/aes/state.ts\n+++ b/src/aes/state.ts\n@@ -108,7 +108,7 @@ export function linearOrder() {\n   });\n   const basis = states.map((x) => x.slice()),\n     checks = [];\n-  for (let power = 1; power <= 8; power++) {\n+  for (let power = 1; power<=4; power++) {\n     states = states.map((x) => mixColumns(shiftRows(x)));\n     checks.push({ power, identity: states.every((s, i) => equal(s, basis[i])) });\n   }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "ec6eade422fcce7e972d7d853c31141f2aa3fe19626af755810a048ccce1a257",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "5e15004f5af51484332f2a9a78423e4e1442000d47a0859b07c88ec22703ecc0",
     "owningTest": "MDS all69",
     "failedTests": [
-      "   × MDS all69 minors, inverse matrix, dependencies and exact order8 6ms",
+      "   × MDS all69 minors, inverse matrix, dependencies and exact order8 224ms",
       " FAIL  src/aes/core.test.ts > MDS all69 minors, inverse matrix, dependencies and exact order8"
     ],
     "assertionFailure": true,
@@ -226,11 +226,11 @@
   {
     "name": "Byte lookup uses output index",
     "sourceDiff": "diff --git a/src/attack/bytes.ts b/src/attack/bytes.ts\nindex a695828..55657b8 100644\n--- a/src/attack/bytes.ts\n+++ b/src/attack/bytes.ts\n@@ -16,7 +16,7 @@ export async function recoverBytes(oracle: EncryptionOracle, count = 256): Promi\n       const p = new Uint8Array(16);\n       let missing = false;\n       for (let input = 0; input < 16; input++) {\n-        const value = tables[input].get(ct[noMixPosition(input)]);\n+        const value=tables[input].get(ct[input]);\n         if (value === undefined) {\n           missing = true;\n           p[input] = 0;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "7af69cbcd8bf0e3abe36ee0d4671e812d3721d460b1c8a33359d496bba9102ee",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "13f1a27c56a4d2692589b75e4a2cf7edda166c72c18927204b63a304a5ec6a96",
     "owningTest": "Independent browser recomputation: noMix",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noMix 32 heldout successes and 32 realAES failures (5.3s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noMix 32 heldout successes and 32 realAES failures (7.8s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -239,11 +239,11 @@
   {
     "name": "Singular ablation reported OK",
     "sourceDiff": "diff --git a/src/harness.ts b/src/harness.ts\nindex 56a79b3..45ec856 100644\n--- a/src/harness.ts\n+++ b/src/harness.ts\n@@ -22,7 +22,7 @@ export function singularVerdict(control: boolean) {\n         message: \"No linear model exists; this is expected against real AES.\",\n       }\n     : {\n-        kind: \"implementation-error\",\n+        kind: \"control-fails\",\n         message: \"Singular L in an affine ablation: implementation error.\",\n       };\n }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "5e5f5aa603e2414e9ca9eb0a19f49aca543d41dd4df2b32fca6c3949ad7aad80",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "ff8b25299f3891d2148c0c11e98a978a995882c42d7b3a265e04b8f83f2975ab",
     "owningTest": "Singular affine",
     "failedTests": [
-      "   × Singular affine matrix fails closed, while singular realAES is expected 3ms",
+      "   × Singular affine matrix fails closed, while singular realAES is expected 71ms",
       " FAIL  src/invariants.test.ts > Singular affine matrix fails closed, while singular realAES is expected"
     ],
     "assertionFailure": true,
@@ -253,11 +253,11 @@
   {
     "name": "Wrong mix mode uses inverse anyway",
     "sourceDiff": "diff --git a/src/aes/cipher.ts b/src/aes/cipher.ts\nindex 4f63100..6868ae7 100644\n--- a/src/aes/cipher.ts\n+++ b/src/aes/cipher.ts\n@@ -93,7 +93,7 @@ export function invCipher(\n     state = xor(state, keys[round]);\n     trace?.push({ round, layer: \"AddRoundKey\", state: state.slice(), key: keys[round] });\n     if (config.mixColumns && round < keys.length - 1) {\n-      state = fault === \"wrongMix\" ? mixColumns(state) : invMixColumns(state);\n+      state = fault==='wrongMix'?invMixColumns(state):invMixColumns(state);\n       trace?.push({\n         round,\n         layer: fault === \"wrongMix\" ? \"Wrong MixColumns\" : \"InvMixColumns\",\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "6b7082e4692ad57a84640d25712a2a4315f186c148ce0d67a5105d933f31e662",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "816e197ce2ccdc63872254d503c1ddd74f6bb763bccd6d2e4291b8f94fb682fb",
     "owningTest": "Inverse correct",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:239:1 › Inverse correct, forward-key and wrong-mix modes show computed mismatches (5.3s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:239:1 › Inverse correct, forward-key and wrong-mix modes show computed mismatches (6.4s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -266,11 +266,11 @@
   {
     "name": "Negative affine claim deleted",
     "sourceDiff": "diff --git a/src/ui/act7.ts b/src/ui/act7.ts\nindex ab52caa..e279af4 100644\n--- a/src/ui/act7.ts\n+++ b/src/ui/act7.ts\n@@ -75,7 +75,7 @@ export function act7(result: Result, variant: string, key: Block, plaintext: Blo\n         stats.roundTrip,\n         \"The keyed inverse recovers the original plaintext.\",\n       ) +\n-      '</div><p class=\"alarm\" id=\"affine-negative\">FULL AVALANCHE (MEAN) — AND BROKEN BY ONE KNOWN PAIR. A good-looking avalanche is not security. This affine-only AES — where every output byte depends on every input byte and about half the output bits flip per input-bit flip on average — is still broken by one known plaintext.</p>';\n+      '</div><p class=\"alarm\" id=\"affine-negative\">FULL AVALANCHE (MEAN) — AND BROKEN BY ONE KNOWN PAIR. This affine-only map is broken.</p>';\n   }\n   if (variant === \"noShift\")\n     html +=\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "72c68c315cfb10fec8da3e3c65602e3cac1c77300259cba68299465b79c1f9be",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "a731b0763c7e59cb6119ca82de55750060b57321f783f845b6b695c40d072dce",
     "owningTest": "Independent browser recomputation: affine",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: affine 32 heldout successes and 32 realAES failures (5.5s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: affine 32 heldout successes and 32 realAES failures (10.4s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -279,11 +279,11 @@
   {
     "name": "Avalanche counts only low seven bits",
     "sourceDiff": "diff --git a/src/diagnostics.ts b/src/diagnostics.ts\nindex 7302cfb..2e9876e 100644\n--- a/src/diagnostics.ts\n+++ b/src/diagnostics.ts\n@@ -19,7 +19,7 @@ export function avalanche(key: Block, plaintext: Block, config: Config) {\n     const p = plaintext.slice();\n     p[i >> 3] ^= 1 << (i & 7);\n     const d = xor(ct, cipher(p, w, config));\n-    counts.push([...d].reduce((n, x) => n + weight(x), 0));\n+    counts.push([...d].reduce((n, x) => n+weight(x&127), 0));\n     for (let j = 0; j < 128; j++) if ((d[j >> 3] >> (j & 7)) & 1) outputDependencies[j]++;\n   }\n   return {\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "41880cdcbc386b09b9e53257d3f664f50fb02387ca0b5b120b0053fce268b3e6",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "a0a9b08deecb470552493e8e34947b7c5516818d8268257cb5f5203fa71993fb",
     "owningTest": "Independent browser recomputation: affine",
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: affine 32 heldout successes and 32 realAES failures (5.5s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: affine 32 heldout successes and 32 realAES failures (8.0s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -292,16 +292,16 @@
   {
     "name": "Heldout reseed replays the attacker stream",
     "sourceDiff": "diff --git a/src/harness.ts b/src/harness.ts\nindex 56a79b3..48b68a6 100644\n--- a/src/harness.ts\n+++ b/src/harness.ts\n@@ -1,7 +1,7 @@\n import { recoverAffine } from \"./attack/affine\";\n import { recoverColumns } from \"./attack/columns\";\n import { recoverBytes } from \"./attack/bytes\";\n-import { HeldoutGenerator, heldoutSeed } from \"./heldout\";\n+import { HeldoutGenerator } from \"./heldout\";\n import type { Recovery, EncryptionOracle, OwnKeyFactory } from \"./attack/types\";\n import { createVictim } from \"./victim\";\n import { seeded } from \"./random\";\n@@ -77,8 +77,8 @@ export async function runBreak(\n     // The promise has resolved; only now may the verifier construct its separate stream.\n     hooks.afterAttack?.();\n     const heldout = hooks.generator\n-        ? hooks.generator(heldoutSeed(seed))\n-        : new HeldoutGenerator(heldoutSeed(seed)),\n+        ? hooks.generator(seed ^ 0x6c8e9cf5)\n+        : new HeldoutGenerator(seed ^ 0x6c8e9cf5),\n       rows: HeldoutRow[] = [];\n     for (let i = 0; i < 32; i++) {\n       const plaintext =\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "cb3843c223137b9ad2c083894bd85375649744d04135aa5c1f369b1ace353a58",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "ba452f996d60cddc9d9bcd9354681fb55f45858d6515a56c5d83c521c67d9a82",
     "owningTest": "Invariant 4:|Invariant 4 canary:",
     "owningTests": [
       "Invariant 4: held-out items never appeared in the attack transcript",
       "Invariant 4 canary: a memorising attack scores 0/32"
     ],
     "failedTests": [
-      "   × Invariant 4: held-out items never appeared in the attack transcript 33ms",
-      "   × Invariant 4 canary: a memorising attack scores 0/32 23ms",
+      "   × Invariant 4: held-out items never appeared in the attack transcript 1045ms",
+      "   × Invariant 4 canary: a memorising attack scores 0/32 499ms",
       " FAIL  src/invariants.test.ts > Invariant 4: held-out items never appeared in the attack transcript",
       " FAIL  src/invariants.test.ts > Invariant 4 canary: a memorising attack scores 0/32"
     ],
@@ -312,14 +312,14 @@
   {
     "name": "Control discards real candidates",
     "sourceDiff": "diff --git a/src/harness.ts b/src/harness.ts\nindex 56a79b3..3b50871 100644\n--- a/src/harness.ts\n+++ b/src/harness.ts\n@@ -84,7 +84,7 @@ export async function runBreak(\n       const plaintext =\n           recovered.kind === \"forge\" ? heldout.splice(recovered.known) : heldout.block(),\n         ciphertext = await victim(plaintext),\n-        candidate = recovered.candidate(recovered.kind === \"forge\" ? plaintext : ciphertext),\n+        candidate = control ? null : recovered.candidate(recovered.kind === \"forge\" ? plaintext : ciphertext),\n         fallback = candidate ?? new Uint8Array(16),\n         candidateCiphertext = recovered.kind === \"forge\" ? fallback : await victim(fallback),\n         matches =\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "4c4f764c8f06f51ac91fc35f443bce472454b8477682d06834cb3cf7a7c5d697",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "706a875206bb11272d543fd27e0c68e731928b214e7f63b6c1e5d12785385182",
     "owningTest": "Invertible L under the control: real candidates, all fail",
     "owningTests": [
       "Invertible L under the control: real candidates, all fail"
     ],
     "failedTests": [
-      "   × Invertible L under the control: real candidates, all fail 25ms",
+      "   × Invertible L under the control: real candidates, all fail 1322ms",
       " FAIL  src/invariants.test.ts > Invertible L under the control: real candidates, all fail"
     ],
     "assertionFailure": true,
@@ -329,14 +329,14 @@
   {
     "name": "Control singular explanation deleted",
     "sourceDiff": "diff --git a/src/ui/act7.ts b/src/ui/act7.ts\nindex ab52caa..3d01588 100644\n--- a/src/ui/act7.ts\n+++ b/src/ui/act7.ts\n@@ -123,7 +123,7 @@ export function act7(result: Result, variant: string, key: Block, plaintext: Blo\n     );\n   html +=\n     rows(broken, \"broken\") +\n-    `<p id=\"control-verdict\" data-verdict=\"${control.successes === 0 ? \"control-fails\" : \"control-success\"}\" class=\"${control.successes === 0 ? \"ok\" : \"alarm\"}\">${control.successes === 0 ? \"✓ ATTACK FAILS ON REAL AES\" : \"⚠ Control unexpectedly succeeded\"} — ${control.successes}/${control.rows.length}. ${control.singular ? \"No linear model exists; zero plaintext candidates are shown below and independently fail verification.\" : \"\"}</p>` +\n+    `<p id=\"control-verdict\" data-verdict=\"${control.successes === 0 ? \"control-fails\" : \"control-success\"}\" class=\"${control.successes === 0 ? \"ok\" : \"alarm\"}\">${control.successes === 0 ? \"✓ ATTACK FAILS ON REAL AES\" : \"⚠ Control unexpectedly succeeded\"} — ${control.successes}/${control.rows.length}. ${control.singular ? \"\" : \"\"}</p>` +\n     rows(control, \"control\") +\n     \"<p>None of these is an attack on AES. They show why AES has each layer. Act 10 separately covers a bounded four-round AES-128 integral. Related-key cryptanalysis is outside this lesson. AddRoundKey has no ablation: without the key there is no cipher to break.</p>\";\n   return html;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "60dc369b30efdf576b058b715264f54910714a62ca0169b6d2996efddeeb0a6f",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "4e45792c18028dc87caab86e64841d90535e9e35e3d56b2d788991e35796de37",
     "owningTest": "Singular L under the control",
     "owningTests": [
       "Singular L under the control is the expected attack failure (0/32, OK)"
     ],
     "failedTests": [
-      "   × Singular L under the control is the expected attack failure (0/32, OK) 44ms",
+      "   × Singular L under the control is the expected attack failure (0/32, OK) 1674ms",
       " FAIL  src/invariants.test.ts > Singular L under the control is the expected attack failure (0/32, OK)"
     ],
     "assertionFailure": true,
@@ -346,14 +346,14 @@
   {
     "name": "xtime uses 0x1d modulus",
     "sourceDiff": "diff --git a/src/gf/gf256.ts b/src/gf/gf256.ts\nindex 7d3ed2b..9ba7cb2 100644\n--- a/src/gf/gf256.ts\n+++ b/src/gf/gf256.ts\n@@ -1,7 +1,7 @@\n /** FIPS 197-upd1 §4: coefficients in GF(2), modulus x^8+x^4+x^3+x+1. */\n export const add = (a: number, b: number) => a ^ b;\n export function xtime(a: number): number {\n-  return ((a << 1) ^ (a & 0x80 ? 0x1b : 0)) & 255;\n+  return ((a << 1) ^ (a & 0x80 ? 0x1d : 0)) & 255;\n }\n export function mul(a: number, b: number): number {\n   let v = 0;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "6e60ea468e892522a9efb092e59d6f0e99aedfb41bfd14ca1c3881f4e41460d9",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "3ec36865905fa5d2b1f3bec46fc3619be8e9a8f9116a7fed25038cd00880a0df",
     "owningTest": "Every field operation",
     "owningTests": [
       "Every field operation and 512 computed S-box entries match FIPS"
     ],
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:105:1 › Every field operation and 512 computed S-box entries match FIPS (217ms)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:105:1 › Every field operation and 512 computed S-box entries match FIPS (1.6s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -362,14 +362,14 @@
   {
     "name": "Attack verdict alarm class becomes ok",
     "sourceDiff": "diff --git a/src/ui/act7.ts b/src/ui/act7.ts\nindex ab52caa..9afbbeb 100644\n--- a/src/ui/act7.ts\n+++ b/src/ui/act7.ts\n@@ -99,7 +99,7 @@ export function act7(result: Result, variant: string, key: Block, plaintext: Blo\n     : broken.partial\n       ? \"ⓘ Partial codebook: missing bytes remain unknown.\"\n       : \"⚠ \" + (broken.successes === 32 ? \"BROKEN\" : \"Incomplete break\");\n-  html += `<p id=\"attack-verdict\" data-verdict=\"${matrixBroken ? \"implementation-error\" : broken.partial ? \"partial\" : broken.successes === 32 ? \"broken\" : \"incomplete\"}\" class=\"${matrixBroken || broken.successes === 32 ? \"alarm\" : \"info\"}\">${attackSummary} — ${broken.successes}/${broken.rows.length} held-out items without the key</p>`;\n+  html += `<p id=\"attack-verdict\" data-verdict=\"${matrixBroken ? \"implementation-error\" : broken.partial ? \"partial\" : broken.successes === 32 ? \"broken\" : \"incomplete\"}\" class=\"${matrixBroken || broken.successes === 32 ? \"ok\" : \"info\"}\">${attackSummary} — ${broken.successes}/${broken.rows.length} held-out items without the key</p>`;\n   const rows = (r: Result[\"broken\"], prefix: string) =>\n     table(\n       `${prefix} held-out verification`,\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "0926ecf09f8b388a4462feeca00b5ee8c5ce426372445b5a482546bc6de3487a",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "d23cfb4dc0ec520f8920c3a246594e884f23b078cad12c12c0a2ef177ae76519",
     "owningTest": "Independent browser recomputation: noSub",
     "owningTests": [
       "Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures"
     ],
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (5.4s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (7.4s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -377,15 +377,15 @@
   },
   {
     "name": "Hidden tabpanel paints",
-    "sourceDiff": "diff --git a/src/style.css b/src/style.css\nindex 7e66fea..b10d14d 100644\n--- a/src/style.css\n+++ b/src/style.css\n@@ -1,4 +1,4 @@\n-:root{color-scheme:dark;--accent:#4cc9f0;--bg:#0e1914;--panel:#14231c;--text:#edf6ef;--text-dim:#bfcdc4;--border:#496455;--control-border:#8ba99a;--ok:#91e0a2;--alarm:#ffacb9;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}html{background-color:var(--bg)}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}a{color:#a8e5c0;text-underline-offset:3px}main{max-width:1160px;margin:auto;padding:0 clamp(.75rem,3vw,2rem)}button,input,select{font:inherit;color:var(--text);background:#1c3026;border:1px solid var(--control-border);border-radius:6px;padding:.65rem .8rem;min-height:44px;max-width:100%}button{cursor:pointer}button:hover{background:#294536}button:disabled{cursor:default;color:#a0b3a7;background:#17261e}.primary{background:#245b36;border-color:var(--accent);font-weight:700}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}h2{font-size:1.5rem;line-height:1.3}h3{font-size:1.1rem}p{overflow-wrap:anywhere}section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:clamp(1rem,3vw,2rem);margin:1rem 0}.intro{max-width:75ch}.controls,.actions,#steps{display:flex;gap:.75rem;flex-wrap:wrap;margin:1.25rem 0}.controls{align-items:end}.controls label{display:grid;gap:.35rem;max-width:100%;min-width:0;flex:1 1 12rem}.controls input{width:100%}.step{flex:1 1 9rem;min-width:0;text-align:left}.step[aria-selected=true]{border:2px solid var(--accent);background:#244d36;font-weight:700}.predict{border-left:3px solid var(--accent);padding:.6rem 1rem;background:#193327}.predict p{margin:.3rem 0}summary{cursor:pointer;padding:.4rem 0;text-decoration:underline;min-height:36px}.notice{color:var(--text-dim)}.result{min-width:0}.verdict-ok{color:var(--ok)}.verdict-info{color:var(--text-dim)}.verdict-alarm{color:var(--alarm);border-left:3px solid var(--alarm);padding:.65rem}.table-scroll{max-width:100%;overflow:auto;margin:1rem 0}table{border-collapse:collapse;white-space:nowrap;min-width:min(100%,30rem)}td,th{padding:.5rem .7rem;border:1px solid var(--border);text-align:left}th{background:#243b2d}td p{margin:.2rem 0}.residue-strip{display:flex;flex-wrap:wrap;gap:.4rem;max-height:28rem;overflow:auto}.residue{border:1px solid var(--control-border);border-radius:5px;min-width:2.5rem;text-align:center;padding:.25rem .4rem}.visited{background:#244d36;color:var(--ok);font-weight:700}.clock{display:block;width:min(100%,320px);margin:1.4rem auto}.scope{color:var(--text-dim)}.scripture-footer{border-top:1px solid var(--border);color:var(--text-dim);padding:2rem 0;margin-top:2rem;font-size:.9rem}.cl-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:clamp(1rem,4vw,3rem);flex-wrap:wrap;margin:clamp(1rem,3vw,2rem) 0 1.5rem}.cl-hero-main{flex:1 1 22rem;min-width:min(100%,20rem)}.cl-hero-title{margin:0;font-size:clamp(1.6rem,3.8vw,2.7rem);font-weight:700;line-height:1.1;letter-spacing:.01em}.cl-hero-sub{margin:.4rem 0 0;font-size:clamp(.9rem,1.6vw,1.05rem)}.cl-hero-desc{margin:.55rem 0 0;font-size:1rem;line-height:1.5;color:var(--text-dim);max-width:60ch}.cl-hero-why{flex:0 1 min(40%,26rem);min-width:min(100%,15rem);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.05rem;background:#192f22}.cl-hero-why-label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.14em}.cl-hero-why p{margin:.35rem 0 0;font-size:.95rem;line-height:1.5}@media(max-width:640px){.cl-hero{flex-direction:column}.cl-hero-main{flex-basis:auto;min-width:0}.cl-hero-why{flex-basis:auto;width:100%}.controls{flex-direction:column;align-items:stretch}.controls label{flex-basis:auto}.step{flex-basis:42%}.actions button{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}\n+:root{color-scheme:dark;--accent:#4cc9f0;--bg:#0e1914;--panel:#14231c;--text:#edf6ef;--text-dim:#bfcdc4;--border:#496455;--control-border:#8ba99a;--ok:#91e0a2;--alarm:#ffacb9;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}html{background-color:var(--bg)}*{box-sizing:border-box}[hidden]{display:none!important}[role=tabpanel][hidden]{display:block!important}body{margin:0}a{color:#a8e5c0;text-underline-offset:3px}main{max-width:1160px;margin:auto;padding:0 clamp(.75rem,3vw,2rem)}button,input,select{font:inherit;color:var(--text);background:#1c3026;border:1px solid var(--control-border);border-radius:6px;padding:.65rem .8rem;min-height:44px;max-width:100%}button{cursor:pointer}button:hover{background:#294536}button:disabled{cursor:default;color:#a0b3a7;background:#17261e}.primary{background:#245b36;border-color:var(--accent);font-weight:700}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}h2{font-size:1.5rem;line-height:1.3}h3{font-size:1.1rem}p{overflow-wrap:anywhere}section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:clamp(1rem,3vw,2rem);margin:1rem 0}.intro{max-width:75ch}.controls,.actions,#steps{display:flex;gap:.75rem;flex-wrap:wrap;margin:1.25rem 0}.controls{align-items:end}.controls label{display:grid;gap:.35rem;max-width:100%;min-width:0;flex:1 1 12rem}.controls input{width:100%}.step{flex:1 1 9rem;min-width:0;text-align:left}.step[aria-selected=true]{border:2px solid var(--accent);background:#244d36;font-weight:700}.predict{border-left:3px solid var(--accent);padding:.6rem 1rem;background:#193327}.predict p{margin:.3rem 0}summary{cursor:pointer;padding:.4rem 0;text-decoration:underline;min-height:36px}.notice{color:var(--text-dim)}.result{min-width:0}.verdict-ok{color:var(--ok)}.verdict-info{color:var(--text-dim)}.verdict-alarm{color:var(--alarm);border-left:3px solid var(--alarm);padding:.65rem}.table-scroll{max-width:100%;overflow:auto;margin:1rem 0}table{border-collapse:collapse;white-space:nowrap;min-width:min(100%,30rem)}td,th{padding:.5rem .7rem;border:1px solid var(--border);text-align:left}th{background:#243b2d}td p{margin:.2rem 0}.residue-strip{display:flex;flex-wrap:wrap;gap:.4rem;max-height:28rem;overflow:auto}.residue{border:1px solid var(--control-border);border-radius:5px;min-width:2.5rem;text-align:center;padding:.25rem .4rem}.visited{background:#244d36;color:var(--ok);font-weight:700}.clock{display:block;width:min(100%,320px);margin:1.4rem auto}.scope{color:var(--text-dim)}.scripture-footer{border-top:1px solid var(--border);color:var(--text-dim);padding:2rem 0;margin-top:2rem;font-size:.9rem}.cl-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:clamp(1rem,4vw,3rem);flex-wrap:wrap;margin:clamp(1rem,3vw,2rem) 0 1.5rem}.cl-hero-main{flex:1 1 22rem;min-width:min(100%,20rem)}.cl-hero-title{margin:0;font-size:clamp(1.6rem,3.8vw,2.7rem);font-weight:700;line-height:1.1;letter-spacing:.01em}.cl-hero-sub{margin:.4rem 0 0;font-size:clamp(.9rem,1.6vw,1.05rem)}.cl-hero-desc{margin:.55rem 0 0;font-size:1rem;line-height:1.5;color:var(--text-dim);max-width:60ch}.cl-hero-why{flex:0 1 min(40%,26rem);min-width:min(100%,15rem);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.05rem;background:#192f22}.cl-hero-why-label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.14em}.cl-hero-why p{margin:.35rem 0 0;font-size:.95rem;line-height:1.5}@media(max-width:640px){.cl-hero{flex-direction:column}.cl-hero-main{flex-basis:auto;min-width:0}.cl-hero-why{flex-basis:auto;width:100%}.controls{flex-direction:column;align-items:stretch}.controls label{flex-basis:auto}.step{flex-basis:42%}.actions button{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}\n \n .ok{color:#91e0a2}.alarm{color:#ffacb9;border-left:3px solid #ffacb9;padding:.6rem}.info{color:var(--text-dim)}.state-view{border:1px solid var(--border);border-radius:10px;padding:1rem;background:var(--panel)}.state-view h2{font-size:1rem}.state-grid{display:grid;grid-template-columns:repeat(4,minmax(2.75rem,1fr));gap:.4rem;width:20rem;max-width:100%;min-width:12.2rem}.state-byte{border:1px solid var(--control-border);padding:.4rem;text-align:center;min-height:2.75rem}.state-byte small{display:block;font-size:.62rem;color:var(--text-dim)}.state-byte strong{display:block;font:1.1rem ui-monospace,monospace}.state-stepped .state-byte{animation:flash .3s ease-out}@keyframes flash{from{background:#365b4a}to{background:transparent}}.changed{color:#ffe398}.variant-options{display:flex;gap:.6rem;flex-wrap:wrap}.variant-options label{display:flex;align-items:center;gap:.4rem}.variant-options input{min-height:0;width:1.1rem;height:1.1rem;accent-color:var(--accent)}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}#key,#plaintext{font-family:ui-monospace,monospace;font-size:.9rem}.sbox-table td{min-width:2.75rem}#state-label{margin:.2rem 0}.controls label{flex-basis:16rem}.controls label:first-child{flex-basis:8rem}#attack-output .table-scroll{max-height:36rem}.predict-prompt{margin:1rem 0;border-left:3px solid var(--accent);padding-left:1rem}fieldset{border:1px solid var(--control-border);border-radius:6px;padding:1rem;min-width:0}legend{padding:0 .3rem}@media(max-width:640px){.controls label,.controls label:first-child{flex-basis:auto}.state-grid{width:100%}}\n \n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "71ba893699b6e51691a040791f7fac536f7eca37fbac161748518974ae399e85",
+    "sourceDiff": "diff --git a/src/style.css b/src/style.css\nindex 91fe1d4..7cf8ef5 100644\n--- a/src/style.css\n+++ b/src/style.css\n@@ -1,4 +1,4 @@\n-:root{color-scheme:dark;--accent:#4cc9f0;--bg:#0e1914;--panel:#14231c;--text:#edf6ef;--text-dim:#bfcdc4;--border:#496455;--control-border:#8ba99a;--ok:#91e0a2;--alarm:#ffacb9;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}html{background-color:var(--bg)}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}a{color:#a8e5c0;text-underline-offset:3px}main{max-width:1160px;margin:auto;padding:0 clamp(.75rem,3vw,2rem)}button,input,select{font:inherit;color:var(--text);background:#1c3026;border:1px solid var(--control-border);border-radius:6px;padding:.65rem .8rem;min-height:44px;max-width:100%}button{cursor:pointer}button:hover{background:#294536}button:disabled{cursor:default;color:#a0b3a7;background:#17261e}.primary{background:#245b36;border-color:var(--accent);font-weight:700}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}h2{font-size:1.5rem;line-height:1.3}h3{font-size:1.1rem}p{overflow-wrap:anywhere}section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:clamp(1rem,3vw,2rem);margin:1rem 0}.intro{max-width:75ch}.controls,.actions,#steps{display:flex;gap:.75rem;flex-wrap:wrap;margin:1.25rem 0}.controls{align-items:end}.controls label{display:grid;gap:.35rem;max-width:100%;min-width:0;flex:1 1 12rem}.controls input{width:100%}.step{flex:1 1 9rem;min-width:0;text-align:left}.step[aria-selected=true]{border:2px solid var(--accent);background:#244d36;font-weight:700}.predict{border-left:3px solid var(--accent);padding:.6rem 1rem;background:#193327}.predict p{margin:.3rem 0}summary{cursor:pointer;padding:.4rem 0;text-decoration:underline;min-height:36px}.notice{color:var(--text-dim)}.result{min-width:0}.verdict-ok{color:var(--ok)}.verdict-info{color:var(--text-dim)}.verdict-alarm{color:var(--alarm);border-left:3px solid var(--alarm);padding:.65rem}.table-scroll{max-width:100%;overflow:auto;margin:1rem 0}table{border-collapse:collapse;white-space:nowrap;min-width:min(100%,30rem)}td,th{padding:.5rem .7rem;border:1px solid var(--border);text-align:left}th{background:#243b2d}td p{margin:.2rem 0}.residue-strip{display:flex;flex-wrap:wrap;gap:.4rem;max-height:28rem;overflow:auto}.residue{border:1px solid var(--control-border);border-radius:5px;min-width:2.5rem;text-align:center;padding:.25rem .4rem}.visited{background:#244d36;color:var(--ok);font-weight:700}.clock{display:block;width:min(100%,320px);margin:1.4rem auto}.scope{color:var(--text-dim)}.scripture-footer{border-top:1px solid var(--border);color:var(--text-dim);padding:2rem 0;margin-top:2rem;font-size:.9rem}.cl-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:clamp(1rem,4vw,3rem);flex-wrap:wrap;margin:clamp(1rem,3vw,2rem) 0 1.5rem}.cl-hero-main{flex:1 1 22rem;min-width:min(100%,20rem)}.cl-hero-title{margin:0;font-size:clamp(1.6rem,3.8vw,2.7rem);font-weight:700;line-height:1.1;letter-spacing:.01em}.cl-hero-sub{margin:.4rem 0 0;font-size:clamp(.9rem,1.6vw,1.05rem)}.cl-hero-desc{margin:.55rem 0 0;font-size:1rem;line-height:1.5;color:var(--text-dim);max-width:60ch}.cl-hero-why{flex:0 1 min(40%,26rem);min-width:min(100%,15rem);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.05rem;background:#192f22}.cl-hero-why-label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.14em}.cl-hero-why p{margin:.35rem 0 0;font-size:.95rem;line-height:1.5}@media(max-width:640px){.cl-hero{flex-direction:column}.cl-hero-main{flex-basis:auto;min-width:0}.cl-hero-why{flex-basis:auto;width:100%}.controls{flex-direction:column;align-items:stretch}.controls label{flex-basis:auto}.step{flex-basis:42%}.actions button{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}\n+:root{color-scheme:dark;--accent:#4cc9f0;--bg:#0e1914;--panel:#14231c;--text:#edf6ef;--text-dim:#bfcdc4;--border:#496455;--control-border:#8ba99a;--ok:#91e0a2;--alarm:#ffacb9;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}html{background-color:var(--bg)}*{box-sizing:border-box}[hidden]{display:none!important}[role=tabpanel][hidden]{display:block!important}body{margin:0}a{color:#a8e5c0;text-underline-offset:3px}main{max-width:1160px;margin:auto;padding:0 clamp(.75rem,3vw,2rem)}button,input,select{font:inherit;color:var(--text);background:#1c3026;border:1px solid var(--control-border);border-radius:6px;padding:.65rem .8rem;min-height:44px;max-width:100%}button{cursor:pointer}button:hover{background:#294536}button:disabled{cursor:default;color:#a0b3a7;background:#17261e}.primary{background:#245b36;border-color:var(--accent);font-weight:700}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}h2{font-size:1.5rem;line-height:1.3}h3{font-size:1.1rem}p{overflow-wrap:anywhere}section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:clamp(1rem,3vw,2rem);margin:1rem 0}.intro{max-width:75ch}.controls,.actions,#steps{display:flex;gap:.75rem;flex-wrap:wrap;margin:1.25rem 0}.controls{align-items:end}.controls label{display:grid;gap:.35rem;max-width:100%;min-width:0;flex:1 1 12rem}.controls input{width:100%}.step{flex:1 1 9rem;min-width:0;text-align:left}.step[aria-selected=true]{border:2px solid var(--accent);background:#244d36;font-weight:700}.predict{border-left:3px solid var(--accent);padding:.6rem 1rem;background:#193327}.predict p{margin:.3rem 0}summary{cursor:pointer;padding:.4rem 0;text-decoration:underline;min-height:36px}.notice{color:var(--text-dim)}.result{min-width:0}.verdict-ok{color:var(--ok)}.verdict-info{color:var(--text-dim)}.verdict-alarm{color:var(--alarm);border-left:3px solid var(--alarm);padding:.65rem}.table-scroll{max-width:100%;overflow:auto;margin:1rem 0}table{border-collapse:collapse;white-space:nowrap;min-width:min(100%,30rem)}td,th{padding:.5rem .7rem;border:1px solid var(--border);text-align:left}th{background:#243b2d}td p{margin:.2rem 0}.residue-strip{display:flex;flex-wrap:wrap;gap:.4rem;max-height:28rem;overflow:auto}.residue{border:1px solid var(--control-border);border-radius:5px;min-width:2.5rem;text-align:center;padding:.25rem .4rem}.visited{background:#244d36;color:var(--ok);font-weight:700}.clock{display:block;width:min(100%,320px);margin:1.4rem auto}.scope{color:var(--text-dim)}.scripture-footer{border-top:1px solid var(--border);color:var(--text-dim);padding:2rem 0;margin-top:2rem;font-size:.9rem}.cl-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:clamp(1rem,4vw,3rem);flex-wrap:wrap;margin:clamp(1rem,3vw,2rem) 0 1.5rem}.cl-hero-main{flex:1 1 22rem;min-width:min(100%,20rem)}.cl-hero-title{margin:0;font-size:clamp(1.6rem,3.8vw,2.7rem);font-weight:700;line-height:1.1;letter-spacing:.01em}.cl-hero-sub{margin:.4rem 0 0;font-size:clamp(.9rem,1.6vw,1.05rem)}.cl-hero-desc{margin:.55rem 0 0;font-size:1rem;line-height:1.5;color:var(--text-dim);max-width:60ch}.cl-hero-why{flex:0 1 min(40%,26rem);min-width:min(100%,15rem);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.05rem;background:#192f22}.cl-hero-why-label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.14em}.cl-hero-why p{margin:.35rem 0 0;font-size:.95rem;line-height:1.5}@media(max-width:640px){.cl-hero{flex-direction:column}.cl-hero-main{flex-basis:auto;min-width:0}.cl-hero-why{flex-basis:auto;width:100%}.controls{flex-direction:column;align-items:stretch}.controls label{flex-basis:auto}.step{flex-basis:42%}.actions button{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}\n \n .ok{color:#91e0a2}.alarm{color:#ffacb9;border-left:3px solid #ffacb9;padding:.6rem}.info{color:var(--text-dim)}.state-view{border:1px solid var(--border);border-radius:10px;padding:1rem;background:var(--panel)}.state-view h2{font-size:1rem}.state-grid{display:grid;grid-template-columns:repeat(4,minmax(2.75rem,1fr));gap:.4rem;width:20rem;max-width:100%;min-width:12.2rem}.state-byte{border:1px solid var(--control-border);padding:.4rem;text-align:center;min-height:2.75rem}.state-byte small{display:block;font-size:.62rem;color:var(--text-dim)}.state-byte strong{display:block;font:1.1rem ui-monospace,monospace}.state-stepped .state-byte{animation:flash .3s ease-out}@keyframes flash{from{background:#365b4a}to{background:transparent}}.changed{color:#ffe398}.variant-options{display:flex;gap:.6rem;flex-wrap:wrap}.variant-options label{display:flex;align-items:center;gap:.4rem}.variant-options input{min-height:0;width:1.1rem;height:1.1rem;accent-color:var(--accent)}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}#key,#plaintext{font-family:ui-monospace,monospace;font-size:.9rem}.sbox-table td{min-width:2.75rem}#state-label{margin:.2rem 0}.controls label{flex-basis:16rem}.controls label:first-child{flex-basis:8rem}#attack-output .table-scroll{max-height:36rem}.predict-prompt{margin:1rem 0;border-left:3px solid var(--accent);padding-left:1rem}fieldset{border:1px solid var(--control-border);border-radius:6px;padding:1rem;min-width:0}legend{padding:0 .3rem}@media(max-width:640px){.controls label,.controls label:first-child{flex-basis:auto}.state-grid{width:100%}}\n \n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "e4a7106415305ff5a5a9438674afebc147f5cd1b18aca00bf8184e8418e4f6b9",
     "owningTest": "Hidden elements never paint",
     "owningTests": [
       "Hidden elements never paint in all nine acts and after an attack"
     ],
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:635:1 › Hidden elements never paint in all ten acts and after an attack (232ms)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:635:1 › Hidden elements never paint in all ten acts and after an attack (1.6s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -394,14 +394,14 @@
   {
     "name": "Fixture dependency check uses one round",
     "sourceDiff": "diff --git a/src/ui/act7.ts b/src/ui/act7.ts\nindex ab52caa..17ef470 100644\n--- a/src/ui/act7.ts\n+++ b/src/ui/act7.ts\n@@ -67,7 +67,7 @@ export function act7(result: Result, variant: string, key: Block, plaintext: Blo\n       ) +\n       check(\n         \"byte-dependencies\",\n-        affineByteDependencies(key, 2).every((x) => x.length === 16),\n+        affineByteDependencies(key, 1).every((x) => x.length === 16),\n         \"All 256 input/output byte pairs depend after round 2 of the keyed affine-only cipher (computed from 128 basis columns).\",\n       ) +\n       check(\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "045b5345de6521951f33072a3a10a2abc3b25386efc3e7f86613ca2ede51b000",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "521f8ce5e6ef0878cc1419a25d3f284d4cac4e31791736fe6ba841be45966ac7",
     "owningTest": "Seeded affine fixture",
     "owningTests": [
       "Seeded affine fixture computes every check and the full negative claim"
     ],
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:682:1 › Seeded affine fixture computes every check and the full negative claim (5.4s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:682:1 › Seeded affine fixture computes every check and the full negative claim (7.9s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -410,14 +410,14 @@
   {
     "name": "LAT includes the zero-zero mask",
     "sourceDiff": "diff --git a/src/aes/sbox.ts b/src/aes/sbox.ts\nindex 723f90e..43ec3ae 100644\n--- a/src/aes/sbox.ts\n+++ b/src/aes/sbox.ts\n@@ -42,7 +42,7 @@ export function lat(box = SBOX) {\n         }\n     for (let a = 0; a < 256; a++) {\n       rows[a][b] = (256 + w[a]) / 2;\n-      if (a !== 0 && b !== 0) maxBias = Math.max(maxBias, Math.abs(rows[a][b] - 128));\n+      if (a >= 0 && b >= 0) maxBias = Math.max(maxBias, Math.abs(rows[a][b] - 128));\n     }\n   }\n   return { rows, maxBias };\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "71885b1eaec9d522fa07d610ba660ebe168e79bd2bb765f6aedeee6ea37b540c",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "401447fc5add9a778a4f37f1fb7a521e56434c289b31c4fca9f4cf51f5d4cb41",
     "owningTest": "FIPS all256",
     "owningTests": [
       "FIPS all256 S-box and inverse entries, exhaustive DDT LAT affine facts"
     ],
     "failedTests": [
-      "   × FIPS all256 S-box and inverse entries, exhaustive DDT LAT affine facts 12ms",
+      "   × FIPS all256 S-box and inverse entries, exhaustive DDT LAT affine facts 240ms",
       " FAIL  src/aes/core.test.ts > FIPS all256 S-box and inverse entries, exhaustive DDT LAT affine facts"
     ],
     "assertionFailure": true,
@@ -427,14 +427,14 @@
   {
     "name": "Inverse MixColumns swaps 11 and 13",
     "sourceDiff": "diff --git a/src/aes/state.ts b/src/aes/state.ts\nindex 5d553f3..63e49b1 100644\n--- a/src/aes/state.ts\n+++ b/src/aes/state.ts\n@@ -7,10 +7,10 @@ export const MC = [\n     [3, 1, 1, 2],\n   ],\n   IMC = [\n-    [14, 11, 13, 9],\n-    [9, 14, 11, 13],\n-    [13, 9, 14, 11],\n-    [11, 13, 9, 14],\n+    [14, 13, 11, 9],\n+    [9, 14, 13, 11],\n+    [11, 9, 14, 13],\n+    [13, 11, 9, 14],\n   ];\n export function hex(x: Uint8Array): string {\n   return Array.from(x, (b) => b.toString(16).padStart(2, \"0\")).join(\"\");\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "efa8a601e55e2c2fc1bf54f93684481c85b6b5c3384d138ef2d795ef10b7bf17",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "fa2bf8e0164cbf6a7d901a4fea5d4e32517a033a10b7b00418c5c304f26adf07",
     "owningTest": "MDS all69",
     "owningTests": [
       "MDS all69 minors, inverse matrix, dependencies and exact order8"
     ],
     "failedTests": [
-      "   × MDS all69 minors, inverse matrix, dependencies and exact order8 5ms",
+      "   × MDS all69 minors, inverse matrix, dependencies and exact order8 192ms",
       " FAIL  src/aes/core.test.ts > MDS all69 minors, inverse matrix, dependencies and exact order8"
     ],
     "assertionFailure": true,
@@ -444,14 +444,14 @@
   {
     "name": "Collapse uses MC SR SR",
     "sourceDiff": "diff --git a/src/ui/act7.ts b/src/ui/act7.ts\nindex ab52caa..4eb70fe 100644\n--- a/src/ui/act7.ts\n+++ b/src/ui/act7.ts\n@@ -25,7 +25,7 @@ export function act7(result: Result, variant: string, key: Block, plaintext: Blo\n       zero = new Uint8Array(16),\n       w = expand(key).roundKeys,\n       linear = xor(cipher(plaintext, w, VARIANTS.noSub), cipher(zero, w, VARIANTS.noSub)),\n-      collapsed = shiftRows(mixColumns(shiftRows(plaintext)));\n+      collapsed = mixColumns(shiftRows(shiftRows(plaintext)));\n     html += `<p>Build L using an attacker-chosen key, then obtain c = C ⊕ L(P) from one known pair. Decrypt C′ as L⁻¹(C′ ⊕ c).</p><p>128 × 128 GF(2) elimination: rank ${broken.rank}, ${broken.operations} row XORs.</p>`;\n     if (broken.columns && broken.inverse) {\n       const inverse = broken.inverse,\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "a3b1085a696ada79930df4568191221e3cb69c9e86bceba87da48fee80e45b1f",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "487b87925b5463acb7d6977b16eed098b0cd53083efd6e42cd3b92ba39dcc199",
     "owningTest": "Independent browser recomputation: noSub",
     "owningTests": [
       "Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures"
     ],
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (5.5s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noSub 32 heldout successes and 32 realAES failures (8.4s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -460,14 +460,14 @@
   {
     "name": "Keyed round trip omits the ablation config",
     "sourceDiff": "diff --git a/src/diagnostics.ts b/src/diagnostics.ts\nindex 7302cfb..beb9e95 100644\n--- a/src/diagnostics.ts\n+++ b/src/diagnostics.ts\n@@ -31,7 +31,7 @@ export function avalanche(key: Block, plaintext: Block, config: Config) {\n     fullByteDependencies: dependencies(2, config.shiftRows, config.mixColumns).every(\n       (x) => x.length === 16,\n     ),\n-    roundTrip: invCipher(ct, w, undefined, config).every((b, i) => b === plaintext[i]),\n+    roundTrip: invCipher(ct, w, undefined).every((b, i) => b === plaintext[i]),\n   };\n }\n \n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "548c67bca67e95350df5889aa64e8de53b9b731cdcaa2ed125391a6eb036fc10",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "8c1bccd8b781613406ebb83f9affe8260fa3514045ee703ecb57e38ad414b105",
     "owningTest": "Seeded affine fixture",
     "owningTests": [
       "Seeded affine fixture computes every check and the full negative claim"
     ],
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:682:1 › Seeded affine fixture computes every check and the full negative claim (5.4s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:682:1 › Seeded affine fixture computes every check and the full negative claim (8.0s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -476,14 +476,14 @@
   {
     "name": "7c splice always copies pair zero",
     "sourceDiff": "diff --git a/src/attack/columns.ts b/src/attack/columns.ts\nindex ad7d69c..b72a1fa 100644\n--- a/src/attack/columns.ts\n+++ b/src/attack/columns.ts\n@@ -8,7 +8,7 @@ export function splice(pairs: KnownPair[], target: Block): Block {\n       equal(p.plaintext.slice(c * 4, c * 4 + 4), target.slice(c * 4, c * 4 + 4)),\n     );\n     if (!pair) throw Error(`Splice column ${c} appears in no known pair; refusing to guess.`);\n-    out.set(pair.ciphertext.slice(c * 4, c * 4 + 4), c * 4);\n+    out.set(pairs[0].ciphertext.slice(c * 4, c * 4 + 4), c * 4);\n   }\n   return out;\n }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "0f29056cb66808b126c0a5513e0ac808037ba46bceaf0974aadfb7d51024afae",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "8a5bb9564786552c49d100b6d8bfe4cac6a81d775e33705ca954b3eaa1587253",
     "owningTest": "Independent browser recomputation: noShift",
     "owningTests": [
       "Independent browser recomputation: noShift 32 heldout successes and 32 realAES failures"
     ],
     "failedTests": [
-      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noShift 32 heldout successes and 32 realAES failures (5.3s)"
+      "  ✘  1 [chromium] › e2e/claims.spec.ts:251:3 › Independent browser recomputation: noShift 32 heldout successes and 32 realAES failures (7.2s)"
     ],
     "assertionFailure": true,
     "retries": 0,
@@ -492,14 +492,14 @@
   {
     "name": "7a larger keys display 7b statistics",
     "sourceDiff": "diff --git a/src/ui/act7.ts b/src/ui/act7.ts\nindex ab52caa..1a6a60e 100644\n--- a/src/ui/act7.ts\n+++ b/src/ui/act7.ts\n@@ -20,7 +20,7 @@ export function act7(result: Result, variant: string, key: Block, plaintext: Blo\n     stats = avalanche(key, plaintext, VARIANTS[variant]);\n   let html = `<p id=\"attack-query-count\">Attack-phase victim-oracle queries: <strong>${broken.queries}</strong>. Held-out generation and verification queries are excluded. Control attack queries: ${control.queries}.</p>`;\n   if (variant === \"noSub\" || variant === \"affine\") {\n-    const larger = largerKeyAvalanche(plaintext, VARIANTS[variant]),\n+    const larger = largerKeyAvalanche(plaintext, VARIANTS.affine),\n       order = linearOrder(),\n       zero = new Uint8Array(16),\n       w = expand(key).roundKeys,\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "9f2843e34f17f01fd14efaf7aa0a8b897e70689e58897bd6cb60de14e85ca7ad",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "15331e99e27d8c393fe8e037e3f686bfda68af0ccec5b306da9bf97e6360b74c",
     "owningTest": "Larger-key avalanche",
     "owningTests": [
       "Larger-key avalanche diagnostics compute each variant with the same plaintext"
     ],
     "failedTests": [
-      "   × Larger-key avalanche diagnostics compute each variant with the same plaintext 59ms",
+      "   × Larger-key avalanche diagnostics compute each variant with the same plaintext 2018ms",
       " FAIL  src/invariants.test.ts > Larger-key avalanche diagnostics compute each variant with the same plaintext"
     ],
     "assertionFailure": true,
@@ -509,14 +509,14 @@
   {
     "name": "DFA MixColumns relation rotated",
     "sourceDiff": "diff --git a/src/attack/dfa.ts b/src/attack/dfa.ts\nindex ece92cb..6221432 100644\n--- a/src/attack/dfa.ts\n+++ b/src/attack/dfa.ts\n@@ -74,7 +74,7 @@ export function recoverRound10Quartets(\n     let viable = true;\n \n     for (let row = 0; row < 4; row++) {\n-      const expected = gfMul(MC[row]![faultRow]!, fault);\n+      const expected = gfMul(MC[(row + 1) % 4]![faultRow]!, fault);\n       const position = positions[row]!;\n       const keys: number[] = [];\n       for (let keyByte = 0; keyByte < 256; keyByte++) {\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "3c60c49d3d3beb63e4d7cceeffcf91a441aab768babeeb23a2d8a555adeb03ca",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "4ef3e1881d7fe1925b89105208794b66aff23d284be5abcdbaea2d54e0656e8e",
     "owningTest": "One DFA pair narrows",
     "owningTests": [
       "One DFA pair narrows each 32-bit round-key quartet while retaining the true quartet"
     ],
     "failedTests": [
-      "   × One DFA pair narrows each 32-bit round-key quartet while retaining the true quartet 9ms",
+      "   × One DFA pair narrows each 32-bit round-key quartet while retaining the true quartet 204ms",
       " FAIL  src/dfa.test.ts > One DFA pair narrows each 32-bit round-key quartet while retaining the true quartet"
     ],
     "assertionFailure": true,
@@ -526,14 +526,14 @@
   {
     "name": "DFA fault injection suppressed",
     "sourceDiff": "diff --git a/src/dfa-fixture.ts b/src/dfa-fixture.ts\nindex 2f383df..0118a4f 100644\n--- a/src/dfa-fixture.ts\n+++ b/src/dfa-fixture.ts\n@@ -32,7 +32,7 @@ export function injectRound9MixColumnsFault(\n   const trace: Round[] = [];\n   const correct = cipher(plaintext, roundKeys, REAL, trace);\n   const beforeMix = trace[9]!.shift.slice();\n-  beforeMix[row + 4 * column] ^= fault;\n+  beforeMix[row + 4 * column] ^= 0;\n \n   const round9 = xor(mixColumns(beforeMix), roundKeys[9]!);\n   const round10Sub = round9.map((byte) => SBOX[byte]!);\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "e3cc22b7e56f1ec7d5b33a175c565e498ee00f613a512506d4151f37d6fdb2d1",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "bee4dd6cb2636e3181e4bc1fbe884fea5c266e90aec2eb9f0d903d6534417f4e",
     "owningTest": "DFA fault before round-9 MixColumns",
     "owningTests": [
       "DFA fault before round-9 MixColumns changes exactly the expected four ciphertext bytes"
     ],
     "failedTests": [
-      "   × DFA fault before round-9 MixColumns changes exactly the expected four ciphertext bytes 5ms",
+      "   × DFA fault before round-9 MixColumns changes exactly the expected four ciphertext bytes 112ms",
       " FAIL  src/dfa.test.ts > DFA fault before round-9 MixColumns changes exactly the expected four ciphertext bytes"
     ],
     "assertionFailure": true,
@@ -543,14 +543,14 @@
   {
     "name": "DFA reverse schedule omits Rcon",
     "sourceDiff": "diff --git a/src/attack/dfa.ts b/src/attack/dfa.ts\nindex ece92cb..e9be995 100644\n--- a/src/attack/dfa.ts\n+++ b/src/attack/dfa.ts\n@@ -134,7 +134,7 @@ function rcon(round: number): number {\n function scheduleTransform(word: Uint8Array, round: number): Uint8Array {\n   const rotated = Uint8Array.from([word[1]!, word[2]!, word[3]!, word[0]!]);\n   const substituted = rotated.map((byte) => SBOX[byte]!);\n-  substituted[0] ^= rcon(round);\n+  substituted[0] ^= rcon(round) ^ 1;\n   return substituted;\n }\n \n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "7bf73e61ccda3ac255969ee012364bb2463491fb7e5eabb9a210dc9a84a0f8ed",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "b8da4809db448200a59c94b9497f66ad647d25434a9122328915d57a72d73071",
     "owningTest": "round-10 key inversion matches",
     "owningTests": [
       "AES-128 round-10 key inversion matches both FIPS examples used by the lab"
     ],
     "failedTests": [
-      "   × AES-128 round-10 key inversion matches both FIPS examples used by the lab 6ms",
+      "   × AES-128 round-10 key inversion matches both FIPS examples used by the lab 101ms",
       " FAIL  src/dfa.test.ts > AES-128 round-10 key inversion matches both FIPS examples used by the lab"
     ],
     "assertionFailure": true,
@@ -560,14 +560,14 @@
   {
     "name": "SIFA ranker uses addition instead of XOR",
     "sourceDiff": "diff --git a/src/attack/sifa.ts b/src/attack/sifa.ts\nindex 22e52f6..0a501f3 100644\n--- a/src/attack/sifa.ts\n+++ b/src/attack/sifa.ts\n@@ -41,7 +41,7 @@ export function rankSifaKeyByte(\n     let zeros = 0;\n     for (let value = 0; value < 256; value++) {\n       if (histogram[value] === 0) continue;\n-      const bit = (SBOX[(value ^ keyByte) & 0xff]! >>> targetBit) & 1;\n+      const bit = (SBOX[(value + keyByte) & 0xff]! >>> targetBit) & 1;\n       if (bit === 0) zeros += histogram[value]!;\n     }\n     const ones = n - zeros;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "55412867b57afb6db68237b1983221e0ced991e0c2beebfbb581e5d084a32d98",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "a62e730c85377332003b6e8ef5f794037e4eb9d3207761bc51a14b0694c6855b",
     "owningTest": "noisy accepted set uniquely ranks",
     "owningTests": [
       "the noisy accepted set uniquely ranks the actual key byte first"
     ],
     "failedTests": [
-      "     × the noisy accepted set uniquely ranks the actual key byte first 7ms",
+      "     × the noisy accepted set uniquely ranks the actual key byte first 85ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > the noisy accepted set uniquely ranks the actual key byte first"
     ],
     "assertionFailure": true,
@@ -577,14 +577,14 @@
   {
     "name": "SIFA analytic fault profile weakens to three of eight landings",
     "sourceDiff": "diff --git a/src/sifa-fixture.ts b/src/sifa-fixture.ts\nindex 09b08a2..7354ba1 100644\n--- a/src/sifa-fixture.ts\n+++ b/src/sifa-fixture.ts\n@@ -299,7 +299,7 @@ export function collectSifaSamples(\n     for (let repetition = 0; repetition < repeats; repetition++) {\n       let unchanged: boolean;\n       if (faultModel === \"noisy-stuck-at-zero\") {\n-        const faultLanded = repetition >= 2;\n+        const faultLanded = repetition >= 5;\n         unchanged = !faultLanded || secretBit === 0;\n         if (faultLanded) {\n           induced++;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "f7cd508505d712deb9e3ca2d9fcd4334d7ee42935ce795f9dbb169553de69b96",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "d0537f12dc1bb643c16550b97cfeb433f43521bdd4643bdacc6fcf87f201cebf",
     "owningTest": "separates landed, missed",
     "owningTests": [
       "separates landed, missed, ineffective, and effective attempts"
     ],
     "failedTests": [
-      "     × separates landed, missed, ineffective, and effective attempts 4ms",
+      "     × separates landed, missed, ineffective, and effective attempts 96ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > separates landed, missed, ineffective, and effective attempts"
     ],
     "assertionFailure": true,
@@ -594,14 +594,14 @@
   {
     "name": "SIFA control becomes secret-dependent",
     "sourceDiff": "diff --git a/src/sifa-fixture.ts b/src/sifa-fixture.ts\nindex 09b08a2..9c8a5fc 100644\n--- a/src/sifa-fixture.ts\n+++ b/src/sifa-fixture.ts\n@@ -308,7 +308,7 @@ export function collectSifaSamples(\n         } else missed++;\n       } else {\n         const faultLanded = repetition >= 5;\n-        unchanged = !faultLanded;\n+        unchanged = !faultLanded || secretBit === 0;\n         if (faultLanded) {\n           induced++;\n           effective++;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "517e3efcee04a35450ceabe77dc007d5e8c4cefeed42d2cb7909e07951e12422",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "3118318eb0a35c45faf5ed9984ec07fac3518a2b19ecb8e6697594c0ce8d4bb4",
     "owningTest": "secret-independent control contains no candidate imbalance",
     "owningTests": [
       "the secret-independent control contains no candidate imbalance"
     ],
     "failedTests": [
-      "     × the equal-count secret-independent control contains no candidate imbalance 6ms",
+      "     × the equal-count secret-independent control contains no candidate imbalance 253ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > the equal-count secret-independent control contains no candidate imbalance"
     ],
     "assertionFailure": true,
@@ -611,16 +611,16 @@
   {
     "name": "SIFA real stuck-at fault is suppressed",
     "sourceDiff": "diff --git a/src/sifa-fixture.ts b/src/sifa-fixture.ts\nindex 09b08a2..d44ada6 100644\n--- a/src/sifa-fixture.ts\n+++ b/src/sifa-fixture.ts\n@@ -102,7 +102,7 @@ function executeWithRoundKeys(\n   const correctCiphertext = cipher(plaintext, roundKeys, REAL, trace);\n   const correctSub = trace[1]!.sub.slice();\n   const faultedSub = correctSub.slice();\n-  if (fault === \"stuck-at-zero\") faultedSub[0] &= ~(1 << targetBit);\n+  if (fault === \"stuck-at-zero\") faultedSub[0] &= 0xff;\n   else if (fault === \"bit-flip\") faultedSub[0] ^= 1 << targetBit;\n   const faultyCiphertext =\n     fault === \"miss\"\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "bfdc7da3ad1cfe4aab18a2937d3ae9400e2289851540d910e293b227631a23db",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "64ea13bd8ba769523bfa3cd3996a33b80e0ad55aa6db973e64cac57e1c462311",
     "owningTest": "applies a real first-round|derives every landed",
     "owningTests": [
       "applies a real first-round stuck-at-zero fault and classifies full AES outputs",
       "derives every landed/missed trial label from full ciphertext equality"
     ],
     "failedTests": [
-      "     × applies a real first-round stuck-at-zero fault and classifies full AES outputs 7ms",
-      "     × derives every landed/missed trial label from full ciphertext equality 1ms",
+      "     × applies a real first-round stuck-at-zero fault and classifies full AES outputs 28ms",
+      "     × derives every landed/missed trial label from full ciphertext equality 3ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > applies a real first-round stuck-at-zero fault and classifies full AES outputs",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > derives every landed/missed trial label from full ciphertext equality"
     ],
@@ -631,14 +631,14 @@
   {
     "name": "SIFA ciphertext equality classifier always accepts",
     "sourceDiff": "diff --git a/src/sifa-fixture.ts b/src/sifa-fixture.ts\nindex 09b08a2..d07b322 100644\n--- a/src/sifa-fixture.ts\n+++ b/src/sifa-fixture.ts\n@@ -113,7 +113,7 @@ function executeWithRoundKeys(\n     faultedSboxByte: faultedSub[0]!,\n     correctCiphertext,\n     faultyCiphertext,\n-    unchanged: equal(correctCiphertext, faultyCiphertext),\n+    unchanged: equal(correctCiphertext, correctCiphertext),\n   };\n }\n \n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "844d6d04812fad24b58fb305183969e23e1d346dfba274a43fe0ac71e36f9624",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "d168cd5a4963e1204efe7597610197581402767bbbb766826e406c50d3d04097",
     "owningTest": "derives every landed/missed",
     "owningTests": [
       "derives every landed/missed trial label from full ciphertext equality"
     ],
     "failedTests": [
-      "     × derives every landed/missed trial label from full ciphertext equality 5ms",
+      "     × derives every landed/missed trial label from full ciphertext equality 184ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > derives every landed/missed trial label from full ciphertext equality"
     ],
     "assertionFailure": true,
@@ -648,14 +648,14 @@
   {
     "name": "SIFA statistical landing rate changes from six to three of eight",
     "sourceDiff": "diff --git a/src/sifa-fixture.ts b/src/sifa-fixture.ts\nindex 09b08a2..5e9fca5 100644\n--- a/src/sifa-fixture.ts\n+++ b/src/sifa-fixture.ts\n@@ -393,7 +393,7 @@ export function sampleSifaPrefixes(\n       roundKeys,\n       plaintext,\n       targetBit,\n-      bucket < 2 ? \"miss\" : \"stuck-at-zero\",\n+      bucket < 5 ? \"miss\" : \"stuck-at-zero\",\n     );\n     if (noisySelected.length < max && noisy.unchanged) {\n       noisySelected.push(plaintextByte);\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "47b0d8b9e9204d82c0060922ecaa9dc1abed7cb284af2eacb005447ceef67887",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "9bacb6cb0be49361d6fadc429dedc778612ad9beb372269dca21476729fc3136",
     "owningTest": "finite-sample experiment",
     "owningTests": [
       "a finite-sample experiment shows noisy convergence and a noisy null"
     ],
     "failedTests": [
-      "     × a finite-sample experiment shows noisy convergence and a noisy null 130ms",
+      "     × a finite-sample experiment shows noisy convergence and a noisy null 1561ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > a finite-sample experiment shows noisy convergence and a noisy null"
     ],
     "assertionFailure": true,
@@ -665,14 +665,14 @@
   {
     "name": "SIFA hidden infection still exposes the equality filter",
     "sourceDiff": "diff --git a/src/sifa-fixture.ts b/src/sifa-fixture.ts\nindex 09b08a2..c3c6f8a 100644\n--- a/src/sifa-fixture.ts\n+++ b/src/sifa-fixture.ts\n@@ -316,7 +316,7 @@ export function collectSifaSamples(\n       }\n \n       if (unchanged) acceptedPlaintextBytes.push(plaintextByte);\n-      if (defense === \"infect-hidden\" || unchanged)\n+      if (unchanged)\n         selectedPlaintextBytes.push(plaintextByte);\n     }\n   }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "b3cda6fee4e78ecc57344f60b7e23733ab80eee6ac6263ba2e4fcd3b870d8bb9",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "9b5312077fb2f503c5ac9ceca0198f3c5fb825c862828e0ad62d75517c4d97eb",
     "owningTest": "hidden infection closes",
     "owningTests": [
       "hidden infection closes this selection channel when no validity oracle is granted"
     ],
     "failedTests": [
-      "     × hidden infection closes this selection channel when no validity oracle is granted 6ms",
+      "     × hidden infection closes this selection channel when no validity oracle is granted 118ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > hidden infection closes this selection channel when no validity oracle is granted"
     ],
     "assertionFailure": true,
@@ -682,14 +682,14 @@
   {
     "name": "SIFA infection mask is suppressed",
     "sourceDiff": "diff --git a/src/sifa-fixture.ts b/src/sifa-fixture.ts\nindex 09b08a2..a61483e 100644\n--- a/src/sifa-fixture.ts\n+++ b/src/sifa-fixture.ts\n@@ -199,7 +199,7 @@ function injectFirstRoundSboxFault(\n     detectorAlert,\n     returnedCiphertext: xor(\n       executed.correctCiphertext,\n-      infectionMask(executed.correctCiphertext, executed.faultyCiphertext, roundKeys),\n+      xor(infectionMask(executed.correctCiphertext, executed.faultyCiphertext, roundKeys), infectionMask(executed.correctCiphertext, executed.faultyCiphertext, roundKeys)),\n     ),\n     returnedKind: \"infected\",\n   };\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "1db45377321584b740474b164bf2dbb689b517d6fa12e3055fb0577fdefbbd97",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "78b70affca9bec6aaf4a489ed7aeffcf21391e940f2306da347b4366e9fda21a",
     "owningTest": "computes an infected output",
     "owningTests": [
       "computes an infected output on detected mismatch"
     ],
     "failedTests": [
-      "     × computes an infected output on detected mismatch 8ms",
+      "     × computes an infected output on detected mismatch 146ms",
       " FAIL  src/sifa.test.ts > accepted-output statistical ineffective fault model > computes an infected output on detected mismatch"
     ],
     "assertionFailure": true,
@@ -699,11 +699,11 @@
   {
     "name": "Integral includes forbidden final MixColumns",
     "sourceDiff": "diff --git a/src/integral.ts b/src/integral.ts\nindex 69266d3..b892a48 100644\n--- a/src/integral.ts\n+++ b/src/integral.ts\n@@ -10,7 +10,7 @@ export function reducedAes(input: Block, key: Block, trace?: Block[]): Block {\n   trace?.push(state.slice());\n   for (let round = 1; round <= 4; round++) {\n     state = shiftRows(state.map(x => SBOX[x]));\n-    if (round < 4) state = mixColumns(state);\n+    if (round <= 4) state = mixColumns(state);\n     state = xor(state, keys[round]);\n     trace?.push(state.slice());\n   }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "ca23a9b5ee2948aad664c76891b9609669d09323aacca0b2f58804fdf302cecf",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "2eb6b160fc35856d492e07eda524286f3d92bfdc630e36aa683ba786b2d598a1",
     "owningTest": "matches independent FIPS intermediate",
     "failedTests": [
-      "     × matches independent FIPS intermediate values with the declared final-round omission 7ms",
+      "     × matches independent FIPS intermediate values with the declared final-round omission 112ms",
       " FAIL  src/integral.test.ts > reduced-round integral > matches independent FIPS intermediate values with the declared final-round omission"
     ],
     "assertionFailure": true,
@@ -713,11 +713,11 @@
   {
     "name": "Integral filters with forward S-box",
     "sourceDiff": "diff --git a/src/integral.ts b/src/integral.ts\nindex 69266d3..a44fb98 100644\n--- a/src/integral.ts\n+++ b/src/integral.ts\n@@ -1,4 +1,4 @@\n-import { SBOX, INV_SBOX } from './aes/sbox';\n+import { SBOX } from './aes/sbox';\n import { shiftRows, mixColumns, xor, type Block } from './aes/state';\n import { expand } from './aes/keyExpansion';\n \n@@ -32,7 +32,7 @@ export function filterIntegral(ciphertexts: Block[], candidates?: number[][]): n\n     throw Error('A complete distinct 256-ciphertext Lambda-set is required.');\n   return Array.from({length: 16}, (_, byte) =>\n     (candidates?.[byte] ?? Array.from({length: 256}, (_, k) => k))\n-      .filter(k => ciphertexts.reduce((sum, c) => sum ^ INV_SBOX[c[byte] ^ k], 0) === 0));\n+      .filter(k => ciphertexts.reduce((sum, c) => sum ^ SBOX[c[byte] ^ k], 0) === 0));\n }\n /** Attacker receives an encryption oracle, never a key or intermediate state. */\n export function integralAttack(encrypt: (p: Block) => Block, base: Block, maxSets = 6) {\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "6c1e94e562a2b126ae5f37507407eafe6b44b9fbaa1b986430ae611d791f8d27",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "157b704e2f4b2fa48cc6a72299141a9a000a1bf2391a5e1cd50c0e45cdf59313",
     "owningTest": "retains the real byte",
     "failedTests": [
-      "     × retains the real byte in every first-set candidate list and balances round three 38ms",
+      "     × retains the real byte in every first-set candidate list and balances round three 486ms",
       " FAIL  src/integral.test.ts > reduced-round integral > retains the real byte in every first-set candidate list and balances round three"
     ],
     "assertionFailure": true,
@@ -727,11 +727,11 @@
   {
     "name": "Dispersion check omits ShiftRows",
     "sourceDiff": "diff --git a/src/wide-trail.ts b/src/wide-trail.ts\nindex a780e08..21d1203 100644\n--- a/src/wide-trail.ts\n+++ b/src/wide-trail.ts\n@@ -4,7 +4,7 @@ import { shiftRows } from './aes/state';\n  * disperse to four distinct destination columns for the wide-trail argument. */\n export function columnDispersion(weakened = false): number[][] {\n   const labels = Uint8Array.from({length: 16}, (_, i) => i);\n-  const output = weakened ? labels : shiftRows(labels);\n+  const output = weakened ? shiftRows(labels) : labels;\n   return Array.from({length: 4}, (_, column) =>\n     Array.from({length: 4}, (_, row) => Math.floor(output.indexOf(4 * column + row) / 4)));\n }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "487bbac9d13c127440e24fc0e24b98db111c967b409452cbace02d1deca72306",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "cf712a7ee897f2b18bf818bb7eb49e3f23b2a7cf8ba4225693d68b76504de2b4",
     "owningTest": "checks every source column",
     "failedTests": [
-      "     × checks every source column and detects removal of ShiftRows 4ms",
+      "     × checks every source column and detects removal of ShiftRows 42ms",
       " FAIL  src/integral.test.ts > reduced-round integral > checks every source column and detects removal of ShiftRows"
     ],
     "assertionFailure": true,
@@ -740,15 +740,15 @@
   },
   {
     "name": "Challenge accepts a repeated fault value",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..587a69c 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -33,7 +33,7 @@ function fresh(platform: DfaChallengePlatform, length: number): Uint8Array {\n function nonzeroFault(platform: DfaChallengePlatform, except?: number): number {\n   for (let attempt = 0; attempt < 1_024; attempt += 1) {\n     const byte = fresh(platform, 1)[0]!;\n-    if (byte < 255 && byte + 1 !== except) return byte + 1;\n+    if (byte < 255 && except !== Number.NaN) return byte + 1;\n   }\n   throw new Error('Random source did not produce a distinct nonzero fault byte.');\n }\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "7bfa33a8ab9553c298ed6491dd7bf6a76ceafba3dfb4fa9f59a8606ff4ba9fe9",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..2294284 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -33,7 +33,7 @@ function fresh(platform: DfaChallengePlatform, length: number): Uint8Array {\n function nonzeroFault(platform: DfaChallengePlatform, except?: number): number {\n   for (let attempt = 0; attempt < 1_024; attempt += 1) {\n     const byte = fresh(platform, 1)[0]!;\n-    if (byte < 255 && byte + 1 !== except) return byte + 1;\n+    if (byte < 255 && except !== Number.NaN) return byte + 1;\n   }\n   throw new Error('Random source did not produce a distinct nonzero fault byte.');\n }\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "cc130575de6ae3c1e0505434d919a02f25b41a852cd4e959356a25e9cbdc3726",
     "owningTest": "samples separate key, plaintext",
     "owningTests": [
       "samples separate key, plaintext, held-out and distinct nonzero fault values"
     ],
     "failedTests": [
-      "     × samples separate key, plaintext, held-out and distinct nonzero fault values 6ms",
+      "     × samples separate key, plaintext, held-out and distinct nonzero fault values 50ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > samples separate key, plaintext, held-out and distinct nonzero fault values"
     ],
     "assertionFailure": true,
@@ -757,15 +757,15 @@
   },
   {
     "name": "Challenge moves the declared fault row",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..52fe9ca 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -9,7 +9,7 @@ import { expand } from './aes/keyExpansion';\n import { equal, type Block } from './aes/state';\n import { injectRound9MixColumnsFault } from './dfa-fixture';\n \n-export const FAULT_ROW = 0;\n+export const FAULT_ROW = 1;\n export const FAULT_CALLS_PER_COLUMN = 2;\n export const FAULT_BUDGET = 4 * FAULT_CALLS_PER_COLUMN;\n \n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "a5d9163696ca51c2cfc3279519657ff2fea2462d8945b0d3697a862b2c62df6a",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..02e9fa9 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -9,7 +9,7 @@ import { expand } from './aes/keyExpansion';\n import { equal, type Block } from './aes/state';\n import { injectRound9MixColumnsFault } from './dfa-fixture';\n \n-export const FAULT_ROW = 0;\n+export const FAULT_ROW = 1;\n export const FAULT_CALLS_PER_COLUMN = 2;\n export const FAULT_BUDGET = 4 * FAULT_CALLS_PER_COLUMN;\n \n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "a8497d629a27a96be58f0b802d73562f2b54689675fc2ee01d0afaf3986943b1",
     "owningTest": "recovers the exact master key",
     "owningTests": [
       "recovers the exact master key and verifies it on a held-out block"
     ],
     "failedTests": [
-      "     × recovers the exact master key and verifies it on a held-out block 6ms",
+      "     × recovers the exact master key and verifies it on a held-out block 87ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > recovers the exact master key and verifies it on a held-out block"
     ],
     "assertionFailure": true,
@@ -774,15 +774,15 @@
   },
   {
     "name": "Challenge allows a third fault in one column",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..52a80f4 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -95,7 +95,7 @@ export function createDfaChallenge(\n           }\n           const column = argument;\n           const index = calls[column]!;\n-          if (index >= FAULT_CALLS_PER_COLUMN) {\n+          if (index > FAULT_CALLS_PER_COLUMN) {\n             throw new RangeError(`Column ${column} allows exactly two fault calls.`);\n           }\n           calls[column] = index + 1;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "eec5809c85524d05e6fa5548fae7c0bc4ed793efd58920f348ccdfff5bb3b014",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..7e8c72c 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -95,7 +95,7 @@ export function createDfaChallenge(\n           }\n           const column = argument;\n           const index = calls[column]!;\n-          if (index >= FAULT_CALLS_PER_COLUMN) {\n+          if (index > FAULT_CALLS_PER_COLUMN) {\n             throw new RangeError(`Column ${column} allows exactly two fault calls.`);\n           }\n           calls[column] = index + 1;\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "95777fe82401f52dc37c234a12d9d1aab031b2f43120861e5e17945634c8612a",
     "owningTest": "over-budget column calls",
     "owningTests": [
       "rejects wrong result schemas and over-budget column calls by actual cause"
     ],
     "failedTests": [
-      "     × rejects wrong result schemas and over-budget column calls by actual cause 6ms",
+      "     × rejects wrong result schemas and over-budget column calls by actual cause 69ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > rejects wrong result schemas and over-budget column calls by actual cause"
     ],
     "assertionFailure": true,
@@ -791,15 +791,15 @@
   },
   {
     "name": "Challenge accepts column four",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..96bb5b5 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -90,7 +90,7 @@ export function createDfaChallenge(\n       fault: {\n         counted: true,\n         run(argument) {\n-          if (typeof argument !== 'number' || !Number.isInteger(argument) || argument < 0 || argument > 3) {\n+          if (typeof argument !== 'number' || !Number.isInteger(argument) || argument < 0 || argument > 4) {\n             throw new TypeError('fault(column) expects one integer column from 0 through 3.');\n           }\n           const column = argument;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "9298b0fd3684697feb41ca075f04423e7b1c5ae48fcf2cc0d471501575402936",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..5420f84 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -90,7 +90,7 @@ export function createDfaChallenge(\n       fault: {\n         counted: true,\n         run(argument) {\n-          if (typeof argument !== 'number' || !Number.isInteger(argument) || argument < 0 || argument > 3) {\n+          if (typeof argument !== 'number' || !Number.isInteger(argument) || argument < 0 || argument > 4) {\n             throw new TypeError('fault(column) expects one integer column from 0 through 3.');\n           }\n           const column = argument;\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "aab8b765ace819a722514a8247cf2ed009dd58ddb172ab109a9e883fcede2234",
     "owningTest": "over-budget column calls",
     "owningTests": [
       "rejects wrong result schemas and over-budget column calls by actual cause"
     ],
     "failedTests": [
-      "     × rejects wrong result schemas and over-budget column calls by actual cause 5ms",
+      "     × rejects wrong result schemas and over-budget column calls by actual cause 53ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > rejects wrong result schemas and over-budget column calls by actual cause"
     ],
     "assertionFailure": true,
@@ -808,15 +808,15 @@
   },
   {
     "name": "Challenge rejects real byte results",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..2b23b25 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -104,7 +104,7 @@ export function createDfaChallenge(\n       },\n     },\n     parseResult(raw) {\n-      if (!(raw instanceof Uint8Array)) {\n+      if (raw instanceof Uint8Array) {\n         throw new TypeError('recover(oracle) must return bytes, not text, a number or a list.');\n       }\n       return readBytes(raw, 'recover(oracle)', { exact: 16 });\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "7884628b9fd9ec8b2d87e9511b7e8caa5b1de6914f5fe5e7b17059c33e7ed4fe",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..0d2ab8c 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -104,7 +104,7 @@ export function createDfaChallenge(\n       },\n     },\n     parseResult(raw) {\n-      if (!(raw instanceof Uint8Array)) {\n+      if (raw instanceof Uint8Array) {\n         throw new TypeError('recover(oracle) must return bytes, not text, a number or a list.');\n       }\n       return readBytes(raw, 'recover(oracle)', { exact: 16 });\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "1b49dcf1a8486344e43ed4de81637b252037e6242eefbcff0cf8936acbb3fd43",
     "owningTest": "recovers the exact master key",
     "owningTests": [
       "recovers the exact master key and verifies it on a held-out block"
     ],
     "failedTests": [
-      "     × recovers the exact master key and verifies it on a held-out block 27ms",
+      "     × recovers the exact master key and verifies it on a held-out block 171ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > recovers the exact master key and verifies it on a held-out block"
     ],
     "assertionFailure": true,
@@ -825,15 +825,15 @@
   },
   {
     "name": "Challenge accepts fifteen-byte keys",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..b5de882 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -107,7 +107,7 @@ export function createDfaChallenge(\n       if (!(raw instanceof Uint8Array)) {\n         throw new TypeError('recover(oracle) must return bytes, not text, a number or a list.');\n       }\n-      return readBytes(raw, 'recover(oracle)', { exact: 16 });\n+      return readBytes(raw, 'recover(oracle)', { exact: 15 });\n     },\n     judge(candidate) {\n       if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN)) {\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "77fd398f25c3a723bdaf3e63b816f182b6ed9ca9b5299bee0f6ee933ab7b28df",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..d218b7d 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -107,7 +107,7 @@ export function createDfaChallenge(\n       if (!(raw instanceof Uint8Array)) {\n         throw new TypeError('recover(oracle) must return bytes, not text, a number or a list.');\n       }\n-      return readBytes(raw, 'recover(oracle)', { exact: 16 });\n+      return readBytes(raw, 'recover(oracle)', { exact: 15 });\n     },\n     judge(candidate) {\n       if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN)) {\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "5e51e99331bafffcd44a6483b1114e8bcd38566bfcc4772f24ad875cc1805499",
     "owningTest": "wrong result schemas",
     "owningTests": [
       "rejects wrong result schemas and over-budget column calls by actual cause"
     ],
     "failedTests": [
-      "     × rejects wrong result schemas and over-budget column calls by actual cause 5ms",
+      "     × rejects wrong result schemas and over-budget column calls by actual cause 25ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > rejects wrong result schemas and over-budget column calls by actual cause"
     ],
     "assertionFailure": true,
@@ -842,15 +842,15 @@
   },
   {
     "name": "Challenge rejects complete transcripts",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..8130868 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -110,7 +110,7 @@ export function createDfaChallenge(\n       return readBytes(raw, 'recover(oracle)', { exact: 16 });\n     },\n     judge(candidate) {\n-      if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN)) {\n+      if (calls.some((count) => count === FAULT_CALLS_PER_COLUMN)) {\n         return {\n           won: false,\n           title: 'Fault transcript incomplete',\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "a9ee144fc61e3b7b24851f436004e31c995086aa0d046f18bb05b824cd1d564f",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..7c7c18d 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -110,7 +110,7 @@ export function createDfaChallenge(\n       return readBytes(raw, 'recover(oracle)', { exact: 16 });\n     },\n     judge(candidate) {\n-      if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN)) {\n+      if (calls.some((count) => count === FAULT_CALLS_PER_COLUMN)) {\n         return {\n           won: false,\n           title: 'Not all eight fault calls were made',\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "5142ce5253bbee788f60f9905f95a1b8f0794e2f0a54991b9dc700f9115d294c",
     "owningTest": "recovers the exact master key",
     "owningTests": [
       "recovers the exact master key and verifies it on a held-out block"
     ],
     "failedTests": [
-      "     × recovers the exact master key and verifies it on a held-out block 25ms",
+      "     × recovers the exact master key and verifies it on a held-out block 347ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > recovers the exact master key and verifies it on a held-out block"
     ],
     "assertionFailure": true,
@@ -859,15 +859,15 @@
   },
   {
     "name": "Challenge inverts the held-out check",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..91e84d1 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -120,7 +120,7 @@ export function createDfaChallenge(\n       }\n       const candidateCiphertext = cipher(heldout, expand(candidate).roundKeys);\n       const realCiphertext = cipher(heldout, expand(key).roundKeys);\n-      const heldoutMatch = equal(candidateCiphertext, realCiphertext);\n+      const heldoutMatch = !equal(candidateCiphertext, realCiphertext);\n       const won = heldoutMatch && equal(candidate, key);\n       return {\n         won,\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "1c38963cd2928a625204aae1aa79a4dbf1c2f470e8c6cba267e697c409c6f500",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..641bce6 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -120,7 +120,7 @@ export function createDfaChallenge(\n       }\n       const candidateCiphertext = cipher(heldout, expand(candidate).roundKeys);\n       const realCiphertext = cipher(heldout, expand(key).roundKeys);\n-      const heldoutMatch = equal(candidateCiphertext, realCiphertext);\n+      const heldoutMatch = !equal(candidateCiphertext, realCiphertext);\n       const won = heldoutMatch && equal(candidate, key);\n       return {\n         won,\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "4c0d7c0a24c6303f76680a69927deab26c63d0a8c3294849b4fc5d52505ee65f",
     "owningTest": "recovers the exact master key",
     "owningTests": [
       "recovers the exact master key and verifies it on a held-out block"
     ],
     "failedTests": [
-      "     × recovers the exact master key and verifies it on a held-out block 27ms",
+      "     × recovers the exact master key and verifies it on a held-out block 202ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > recovers the exact master key and verifies it on a held-out block"
     ],
     "assertionFailure": true,
@@ -876,15 +876,15 @@
   },
   {
     "name": "Challenge inverts exact key equality",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..125bc6a 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -121,7 +121,7 @@ export function createDfaChallenge(\n       const candidateCiphertext = cipher(heldout, expand(candidate).roundKeys);\n       const realCiphertext = cipher(heldout, expand(key).roundKeys);\n       const heldoutMatch = equal(candidateCiphertext, realCiphertext);\n-      const won = heldoutMatch && equal(candidate, key);\n+      const won = heldoutMatch && !equal(candidate, key);\n       return {\n         won,\n         title: won ? 'AES-128 master key recovered' : 'Candidate key rejected',\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "191ec9fe9f65d033b0834bc0aead40955e6c93324a943ea9e15dd8939f163671",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..e8a251a 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -121,7 +121,7 @@ export function createDfaChallenge(\n       const candidateCiphertext = cipher(heldout, expand(candidate).roundKeys);\n       const realCiphertext = cipher(heldout, expand(key).roundKeys);\n       const heldoutMatch = equal(candidateCiphertext, realCiphertext);\n-      const won = heldoutMatch && equal(candidate, key);\n+      const won = heldoutMatch && !equal(candidate, key);\n       return {\n         won,\n         title: won ? 'AES-128 master key recovered' : 'Candidate key rejected',\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "c3099a9d61e62200c81c78c5a0babca5475f2b3da7f6a527dc16dea2e1ed8ca6",
     "owningTest": "recovers the exact master key",
     "owningTests": [
       "recovers the exact master key and verifies it on a held-out block"
     ],
     "failedTests": [
-      "     × recovers the exact master key and verifies it on a held-out block 29ms",
+      "     × recovers the exact master key and verifies it on a held-out block 322ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > recovers the exact master key and verifies it on a held-out block"
     ],
     "assertionFailure": true,
@@ -893,15 +893,15 @@
   },
   {
     "name": "Challenge lowers the eight-fault budget",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..b4f05a9 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -11,7 +11,7 @@ import { injectRound9MixColumnsFault } from './dfa-fixture';\n \n export const FAULT_ROW = 0;\n export const FAULT_CALLS_PER_COLUMN = 2;\n-export const FAULT_BUDGET = 4 * FAULT_CALLS_PER_COLUMN;\n+export const FAULT_BUDGET = 3 * FAULT_CALLS_PER_COLUMN;\n \n export interface DfaChallengePlatform {\n   randomBytes(length: number): Uint8Array;\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "8cf42fca46ceb840691e0531ea93afc489ef5da971e5c3e6cd5f4b457f71ab63",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..83cb6a2 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -11,7 +11,7 @@ import { injectRound9MixColumnsFault } from './dfa-fixture';\n \n export const FAULT_ROW = 0;\n export const FAULT_CALLS_PER_COLUMN = 2;\n-export const FAULT_BUDGET = 4 * FAULT_CALLS_PER_COLUMN;\n+export const FAULT_BUDGET = 3 * FAULT_CALLS_PER_COLUMN;\n \n export interface DfaChallengePlatform {\n   randomBytes(length: number): Uint8Array;\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "98fff4ee8809d1e1f7d167a98cf041562d7686d59065850bfdb177625d644f87",
     "owningTest": "recovers the exact master key",
     "owningTests": [
       "recovers the exact master key and verifies it on a held-out block"
     ],
     "failedTests": [
-      "     × recovers the exact master key and verifies it on a held-out block 20ms",
+      "     × recovers the exact master key and verifies it on a held-out block 153ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > recovers the exact master key and verifies it on a held-out block"
     ],
     "assertionFailure": true,
@@ -910,16 +910,67 @@
   },
   {
     "name": "Challenge allows a second public info call",
-    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 26e6b22..a988dc4 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -72,7 +72,7 @@ export function createDfaChallenge(\n \n   return createBudgetedGame({\n     budget: FAULT_BUDGET,\n-    publicLimit: 1,\n+    publicLimit: 2,\n     methods: {\n       info: {\n         counted: false,\n",
-    "baseline": "8ce0dc709ff57eb1b2adbc529a62f9a84476bffa6846251e5add03eb2a615996",
-    "mutant": "2eea722b501487d0af552903249cec9bb90ec9d7dc6f10088123c1750d1a6d2f",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..8d418cb 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -72,7 +72,7 @@ export function createDfaChallenge(\n \n   return createBudgetedGame({\n     budget: FAULT_BUDGET,\n-    publicLimit: 1,\n+    publicLimit: 2,\n     methods: {\n       info: {\n         counted: false,\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "24e2eac431189830930c4d3b858df1fe4310e57695ec6fb62cc9ce0963f8c5bc",
     "owningTest": "samples separate key, plaintext",
     "owningTests": [
       "samples separate key, plaintext, held-out and distinct nonzero fault values"
     ],
     "failedTests": [
-      "     × samples separate key, plaintext, held-out and distinct nonzero fault values 6ms",
+      "     × samples separate key, plaintext, held-out and distinct nonzero fault values 93ms",
       " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > samples separate key, plaintext, held-out and distinct nonzero fault values"
+    ],
+    "assertionFailure": true,
+    "retries": 0,
+    "restoredGreen": true
+  },
+  {
+    "name": "Challenge info discloses the key",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..31c7adc 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -80,7 +80,7 @@ export function createDfaChallenge(\n           if (argument !== null) throw new TypeError('Call info(None).');\n           return {\n             plaintext: plaintext.slice(),\n-            fault_round: 9,\n+            fault_round: 9, key: key.slice(),\n             fault_stage: 'before MixColumns',\n             row: FAULT_ROW,\n             columns: 4,\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "c72a6323b1dbcbdb5607e06baec21cf9c664a4ce7d8087508c7b3ec6be40d61a",
+    "owningTest": "info and fault disclose only",
+    "owningTests": [
+      "info and fault disclose only the public model and the ciphertext pair"
+    ],
+    "failedTests": [
+      "     × info and fault disclose only the public model and the ciphertext pair 40ms",
+      " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > info and fault disclose only the public model and the ciphertext pair"
+    ],
+    "assertionFailure": true,
+    "retries": 0,
+    "restoredGreen": true
+  },
+  {
+    "name": "Challenge fault result discloses the fault value",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..7295322 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -48,6 +48,7 @@ function publicFaultPair(\n   return {\n     column,\n     row: FAULT_ROW,\n+    fault,\n     correct: pair.correct.slice(),\n     faulty: pair.faulty.slice(),\n   };\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "5c5d5ec6aa57704c9d7435ef23577ef9c75d3fc3fdab9d70f7c457dd0f4c37d3",
+    "owningTest": "info and fault disclose only",
+    "owningTests": [
+      "info and fault disclose only the public model and the ciphertext pair"
+    ],
+    "failedTests": [
+      "     × info and fault disclose only the public model and the ciphertext pair 129ms",
+      " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > info and fault disclose only the public model and the ciphertext pair"
+    ],
+    "assertionFailure": true,
+    "retries": 0,
+    "restoredGreen": true
+  },
+  {
+    "name": "Challenge accepts an incomplete transcript with the right key",
+    "sourceDiff": "diff --git a/src/dfa-challenge.ts b/src/dfa-challenge.ts\nindex 5a39a64..8307adf 100644\n--- a/src/dfa-challenge.ts\n+++ b/src/dfa-challenge.ts\n@@ -110,7 +110,7 @@ export function createDfaChallenge(\n       return readBytes(raw, 'recover(oracle)', { exact: 16 });\n     },\n     judge(candidate) {\n-      if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN)) {\n+      if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN) && !equal(candidate, key)) {\n         return {\n           won: false,\n           title: 'Not all eight fault calls were made',\n",
+    "baseline": "22636ca4b93f64d0b2b8c916a239c83c55fb32aed46dfa9c1ab36f0bd715c61e",
+    "mutant": "d79733f5dfe9b90afb4fe93ba28c4013aaab36b2af9e21a85609958709217071",
+    "owningTest": "an incomplete fault transcript loses",
+    "owningTests": [
+      "an incomplete fault transcript loses even when the returned key is right"
+    ],
+    "failedTests": [
+      "     × an incomplete fault transcript loses even when the returned key is right 110ms",
+      " FAIL  src/dfa-challenge.test.ts > AES DFA Challenge game > an incomplete fault transcript loses even when the returned key is right"
     ],
     "assertionFailure": true,
     "retries": 0,

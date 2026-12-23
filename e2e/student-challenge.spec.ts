@@ -68,6 +68,39 @@ test.describe('Python Challenge', () => {
     expect(await runBatch(page)).toBe(0);
   });
 
+  test('controls without the key idea lose, the starter loses, and page-style values still win', async ({ page }) => {
+    await enter(page);
+    await loadWorked(page);
+    const worked = await page.locator('#student-code').inputValue();
+    const variant = (before: string, after: string): string => {
+      expect(worked.split(before)).toHaveLength(2);
+      const source = worked.replace(before, after);
+      expect(source).not.toBe(worked);
+      return source;
+    };
+    // Control 1: one pair per column, no intersection. A wrong guess survives for some column in
+    // almost every game (one pair leaves about 2^8 guesses per column), so 0 of 10 is expected.
+    // Control 2: the round-10 key is returned without running the key schedule backwards: never the key.
+    for (const control of [
+      variant('survivors = first & second', 'survivors = {min(first)}'),
+      variant('return _reverse_schedule(round_10_key)', 'return bytes(round_10_key)'),
+    ]) {
+      await page.locator('#student-code').fill(control);
+      expect(await runBatch(page)).toBe(0);
+      await expect(page.locator('#student-trial')).toContainText('Candidate key rejected');
+    }
+    // As in the Python kit: a bytearray answer arrives as bytes and a whole float column as an integer.
+    await page.locator('#student-code').fill(
+      variant('return _reverse_schedule(round_10_key)', 'return bytearray(_reverse_schedule(round_10_key))')
+        .replace('first = _quartets(oracle.fault(column), column)', 'first = _quartets(oracle.fault(float(column)), column)'),
+    );
+    expect(await runBatch(page)).toBe(10);
+    await page.locator('#student-reset').click();
+    await expect(page.locator('#student-code')).toHaveValue(/# TODO/);
+    expect(await runBatch(page)).toBe(0);
+    await expect(page.locator('#student-trial')).toContainText('Not all eight fault calls were made');
+  });
+
   test('edits retire results, no-op events preserve them, reruns are fresh, and duplicate submissions are ignored', async ({ page }) => {
     await enter(page);
     await page.locator('#student-code').fill('def recover(oracle) -> bytes:\n    return bytes(16)\n');
@@ -96,6 +129,10 @@ test.describe('Python Challenge', () => {
       ['def recover(oracle) -> bytes:\n    return "not bytes"\n', 'must return bytes'],
       ['def recover(oracle) -> bytes:\n    oracle.fault(4)\n    return bytes(16)\n', 'integer column from 0 through 3'],
       ["def recover(oracle) -> bytes:\n    raise ValueError('student boom')\n", 'student boom'],
+      ['def recover(oracle) -> bytes:\n    oracle.fault(0)\n    oracle.fault(0)\n    oracle.fault(0)\n    return bytes(16)\n', 'Column 0 allows exactly two fault calls.'],
+      ['def recover(oracle) -> bytes:\n    oracle.info(None)\n    oracle.info(None)\n    return bytes(16)\n', 'at most 1 calls'],
+      ['def recover(oracle) -> bytes:\n    try:\n        oracle.fault(9)\n    except Exception:\n        pass\n    for c in range(4):\n        oracle.fault(c)\n        oracle.fault(c)\n    return bytes(16)\n', 'integer column from 0 through 3'],
+      ['def recover(oracle) -> bytes:\n    return bytes(15)\n', 'must be exactly 16 bytes'],
     ] as const) {
       await page.locator('#student-code').fill(source);
       await page.locator('#student-run').click();

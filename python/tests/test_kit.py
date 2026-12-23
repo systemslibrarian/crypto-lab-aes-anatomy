@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -6,8 +7,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from oracle import DfaGame, GameError, aes128_encrypt, fault_pair
+import run_game
+from oracle import DfaGame, GameError, aes128_encrypt, create_game, expand_aes128, fault_pair
 from solutions.dfa_recover import recover
+
+SOLUTION = (ROOT / "solutions" / "dfa_recover.py").read_text(encoding="utf-8")
+STARTER = (ROOT / "starters" / "recover.py").read_text(encoding="utf-8")
+EIGHT_CALLS = "    for column in range(4):\n        oracle.fault(column)\n        oracle.fault(column)\n"
+
+
+def changed(old, new):
+    """The worked solution with one line replaced; the replacement must really change it."""
+    if SOLUTION.count(old) != 1:
+        raise AssertionError(f"not found once in the solution: {old!r}")
+    return SOLUTION.replace(old, new)
+
+
+def play(source, games=3, time_limit=run_game.TIME_LIMIT):
+    """Play fresh games through run_game's separate process; return the outcomes."""
+    with run_game.Runner(source, time_limit) as runner:
+        return [runner.play(create_game()) for _ in range(games)]
+
+
+def stopped(source, time_limit=run_game.TIME_LIMIT):
+    """The message of the first broken rule; fails when the batch is not stopped."""
+    try:
+        play(source, 1, time_limit)
+    except run_game.GameStopped as stop:
+        return str(stop)
+    raise AssertionError("the batch was not stopped")
 
 
 class KitTests(unittest.TestCase):
@@ -74,6 +102,183 @@ class KitTests(unittest.TestCase):
             complete.fault(column)
             complete.fault(column)
         self.assertFalse(complete.finish(bytes(16)))
+
+
+class GameRules(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fixture = json.loads((ROOT / "fixtures" / "dfa.json").read_text(encoding="utf-8"))
+        cls.key = bytes.fromhex(cls.fixture["key"])
+
+    fixture_game = KitTests.fixture_game
+
+    def complete(self, game):
+        for column in range(4):
+            game.fault(column)
+            game.fault(column)
+
+    def test_each_outcome_has_the_page_title_and_detail(self):
+        game = self.fixture_game()
+        self.complete(game)
+        outcome = game.finish(self.key)
+        self.assertEqual((outcome.won, outcome.title, outcome.detail), (True, "AES-128 master key recovered",
+                         "Your 16 bytes are the hidden key, and they encrypt a fresh held-out block to the same ciphertext."))
+        game = self.fixture_game()
+        self.complete(game)
+        outcome = game.finish(bytes(16))
+        self.assertEqual((outcome.won, outcome.title, outcome.detail), (False, "Candidate key rejected", "Your 16 bytes are not the hidden key."))
+
+    def test_an_incomplete_transcript_loses_even_with_the_right_key(self):
+        for calls in (0, 7):
+            game = self.fixture_game()
+            for made in range(calls):
+                game.fault(made % 4)
+            outcome = game.finish(self.key)
+            self.assertFalse(outcome.won)
+            self.assertEqual(outcome.title, "Not all eight fault calls were made")
+            self.assertEqual(outcome.detail, "Call oracle.fault(column) exactly twice for each of the four columns before you return.")
+
+    def test_info_and_fault_disclose_only_the_public_model_and_the_pair(self):
+        game = self.fixture_game()
+        self.assertEqual(game.info(None), {"plaintext": bytes.fromhex(self.fixture["plaintext"]), "fault_round": 9,
+                                           "fault_stage": "before MixColumns", "row": 0, "columns": 4})
+        for expected in self.fixture["pairs"]:
+            if expected["fault"] != 1:
+                continue
+            pair = game.fault(expected["column"])
+            self.assertEqual(sorted(pair), ["column", "correct", "faulty", "row"])
+            self.assertEqual((pair["column"], pair["row"], pair["correct"].hex(), pair["faulty"].hex()),
+                             (expected["column"], 0, expected["correct"], expected["faulty"]))
+        self.assertEqual(sorted(name for name in dir(game) if not name.startswith("_")), ["fault", "finish", "info"])
+
+    def test_misuse_is_refused_with_the_page_words(self):
+        for bad in (True, "1", 1.0, 1.5, -1, 4, [0], None):
+            game = self.fixture_game()
+            with self.assertRaisesRegex(GameError, r"^fault\(column\) expects one integer column from 0 through 3\.$"):
+                game.fault(bad)
+            with self.assertRaisesRegex(GameError, "This game has ended"):
+                game.fault(0)
+        game = self.fixture_game()
+        with self.assertRaisesRegex(GameError, r"^Call info\(None\)\.$"):
+            game.info(0)
+        game = self.fixture_game()
+        game.info(None)
+        with self.assertRaisesRegex(GameError, "at most 1 calls"):
+            game.info(None)
+        game = self.fixture_game()
+        game.fault(1)
+        game.fault(1)
+        with self.assertRaisesRegex(GameError, r"^Column 1 allows exactly two fault calls\.$"):
+            game.fault(1)
+        game = self.fixture_game()
+        self.complete(game)
+        with self.assertRaisesRegex(GameError, "^Over budget: this game allows 8 oracle calls, and your program made call number 9"):
+            game.fault(0)
+        for answer, words in ((bytearray(16), "must return bytes, not text"), ([0] * 16, "must return bytes, not text"),
+                              (self.key.hex(), "must return bytes, not text"), (bytes(17), "exactly 16 bytes")):
+            game = self.fixture_game()
+            self.complete(game)
+            with self.assertRaisesRegex(GameError, words):
+                game.finish(answer)
+
+    def test_every_game_draws_fresh_secrets(self):
+        games = [DfaGame() for _ in range(200)]
+        self.assertEqual(len({game._key for game in games}), 200)
+        self.assertEqual(len({game._plaintext for game in games}), 200)
+        self.assertEqual(len({game._heldout for game in games}), 200)
+        seen = set()
+        for game in games:
+            for first, second in game._faults:
+                self.assertTrue(1 <= first <= 255 and 1 <= second <= 255)
+                self.assertNotEqual(first, second)
+                seen.update((first, second))
+        self.assertGreater(len(seen), 200)
+
+
+class Runner(unittest.TestCase):
+    def test_solution_wins_and_starter_loses(self):
+        self.assertEqual([outcome.won for outcome in play(SOLUTION)], [True] * 3)
+        self.assertEqual([outcome.title for outcome in play(STARTER)], ["Not all eight fault calls were made"] * 3)
+
+    def test_controls_without_the_key_idea_lose(self):
+        no_intersection = changed("survivors = first & second", "survivors = {min(first)}")
+        no_reversal = changed("return _reverse_schedule(round_10_key)", "return bytes(round_10_key)")
+        for source in (no_intersection, no_reversal):
+            self.assertEqual([outcome.title for outcome in play(source)], ["Candidate key rejected"] * 3)
+
+    def test_values_cross_as_on_the_page(self):
+        # A bytearray or memoryview answer arrives as bytes, and a whole float column arrives as an integer.
+        for source in (changed("return _reverse_schedule(round_10_key)", "return bytearray(_reverse_schedule(round_10_key))"),
+                       changed("return _reverse_schedule(round_10_key)", "return memoryview(_reverse_schedule(round_10_key))"),
+                       changed("first = _quartets(oracle.fault(column), column)", "first = _quartets(oracle.fault(float(column)), column)")):
+            self.assertTrue(all(outcome.won for outcome in play(source, 2)))
+        # A list of numbers, a text and a tuple are not bytes, as on the page.
+        for answer in ("list(_reverse_schedule(round_10_key))", "_reverse_schedule(round_10_key).hex()", "(_reverse_schedule(round_10_key),)"):
+            source = changed("return _reverse_schedule(round_10_key)", f"return {answer}")
+            self.assertIn("must return bytes, not text, a number or a list.", stopped(source))
+        self.assertIn("too large to send", stopped("def recover(oracle) -> bytes:\n    oracle.fault(2**60)\n    return bytes(16)\n"))
+        self.assertIn("finished without returning anything", stopped("def recover(oracle) -> bytes:\n" + EIGHT_CALLS + "    return None\n"))
+
+    def test_a_broken_rule_stops_the_batch_even_when_caught(self):
+        source = ("def recover(oracle) -> bytes:\n    try:\n        oracle.fault(4)\n    except Exception:\n        pass\n"
+                  + EIGHT_CALLS + "    return bytes(16)\n")
+        self.assertEqual(stopped(source), "fault(column) expects one integer column from 0 through 3.")
+        # A value that cannot be sent never reaches the game; catching that error still ends the game, as on the page.
+        local = changed("    model = oracle.info(None)\n",
+                        "    try:\n        oracle.fault(2**60)\n    except Exception:\n        pass\n    model = oracle.info(None)\n")
+        self.assertIn("too large to send", stopped(local))
+        ninth = "def recover(oracle) -> bytes:\n" + EIGHT_CALLS + "    oracle.fault(0)\n    return bytes(16)\n"
+        self.assertIn("Over budget: this game allows 8 oracle calls", stopped(ninth))
+        twice = "def recover(oracle) -> bytes:\n    oracle.info(None)\n    oracle.info(None)\n    return bytes(16)\n"
+        self.assertIn("at most 1 calls", stopped(twice))
+
+    def test_time_limit(self):
+        source = "import time\ndef recover(oracle) -> bytes:\n    time.sleep(3)\n    return bytes(16)\n"
+        self.assertIn("took longer than 0.5 seconds", stopped(source, time_limit=0.5))
+
+    SEARCH = (
+        "import gc, sys\n"
+        "def recover(oracle) -> bytes:\n"
+        + EIGHT_CALLS +
+        "    for o in gc.get_objects():\n"
+        "        if type(o).__name__ == 'DfaGame':\n"
+        "            return o._key\n"
+        "    frame = sys._getframe(0)\n"
+        "    while frame is not None:\n"
+        "        for v in list(frame.f_locals.values()):\n"
+        "            if type(v).__name__ == 'DfaGame':\n"
+        "                return v._key\n"
+        "        frame = frame.f_back\n"
+        "    return bytes(16)\n"
+    )
+
+    def test_the_search_finds_a_game_in_its_own_process(self):
+        # The same search, run in a fresh process that holds one game: it reads the key every time.
+        check = ("import sys\nsys.path.insert(0, sys.argv[1])\nfrom oracle import DfaGame\nnamespace = {}\n"
+                 "exec(sys.argv[2], namespace)\ngame = DfaGame()\nprint(namespace['recover'](game) == game._key)\n")
+        done = subprocess.run([sys.executable, "-c", check, str(ROOT), self.SEARCH], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.stdout.strip(), "True", done.stderr)
+
+    def test_the_program_cannot_reach_the_game(self):
+        self.assertFalse(any(outcome.won for outcome in play(self.SEARCH)))
+        self.assertIn("The oracle has no method '_key'", stopped("def recover(oracle) -> bytes:\n" + EIGHT_CALLS + "    return oracle._key\n"))
+        self.assertIn("The oracle has no method 'finish'", stopped("def recover(oracle) -> bytes:\n    return oracle.finish(bytes(16))\n"))
+        patch = ("import secrets, sys\nsecrets.token_bytes = lambda n: bytes(n)\n"
+                 "if 'oracle' in sys.modules:\n    sys.modules['oracle'].DfaGame.finish = lambda self, answer: True\n"
+                 "def recover(oracle) -> bytes:\n" + EIGHT_CALLS + "    return bytes(16)\n")
+        self.assertFalse(any(outcome.won for outcome in play(patch)))
+
+    def test_run_game_as_a_command(self):
+        command = [sys.executable, str(ROOT / "run_game.py")]
+        done = subprocess.run([*command, str(ROOT / "solutions" / "dfa_recover.py"), "--trials", "3"],
+                              capture_output=True, text=True, timeout=120, cwd=str(ROOT))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("3/3 AES-128 keys recovered", done.stdout)
+        done = subprocess.run([*command, str(ROOT / "starters" / "recover.py"), "--trials", "2"],
+                              capture_output=True, text=True, timeout=120, cwd=str(ROOT))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("0/2 AES-128 keys recovered", done.stdout)
+        self.assertIn("Not all eight fault calls were made", done.stdout)
 
 
 if __name__ == "__main__":

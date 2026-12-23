@@ -1,3 +1,8 @@
+# Worked solution: differential fault analysis of AES-128 with a byte fault
+# just before MixColumns in round 9 (Piret and Quisquater's attack).
+
+
+# Multiplication in GF(2^8), the byte field of AES.
 def _gf_mul(a, b):
     out = 0
     for _ in range(8):
@@ -34,13 +39,19 @@ def _make_sboxes():
 
 
 _SBOX, _INV_SBOX = _make_sboxes()
+# MixColumns turns a fault byte f in row 0 into the differences 2f, f, f, 3f
+# in the four bytes of its column.
 _MIX_COLUMN = (2, 1, 1, 3)
 
 
+# After the last ShiftRows, the four bytes of a column sit at these ciphertext positions.
 def _positions(column):
     return tuple(row + 4 * ((column - row) % 4) for row in range(4))
 
 
+# All guesses (four bytes of the round-10 key) that fit one correct/faulty pair.
+# For a key-byte guess k, undo the last round on both ciphertext bytes with the
+# inverse S-box; the XOR of the two results must be 2f, f, f or 3f for one f.
 def _quartets(pair, column):
     correct = pair["correct"]
     faulty = pair["faulty"]
@@ -52,6 +63,7 @@ def _quartets(pair, column):
             by_difference.setdefault(difference, []).append(key_byte)
         tables.append(by_difference)
 
+    # Try every nonzero fault byte f and keep the guesses that fit all four rows.
     candidates = set()
     for fault in range(1, 256):
         choices = [tables[row].get(_gf_mul(_MIX_COLUMN[row], fault), ()) for row in range(4)]
@@ -72,6 +84,7 @@ def _rcon(round_number):
     return value
 
 
+# Run the AES-128 key schedule backwards: w[i - 4] = w[i] XOR T(w[i - 1]).
 def _reverse_schedule(round_10_key):
     words = [None] * 44
     for index in range(40, 44):
@@ -96,10 +109,12 @@ def recover(oracle) -> bytes:
     for column in range(4):
         first = _quartets(oracle.fault(column), column)
         second = _quartets(oracle.fault(column), column)
+        # One pair leaves about 2^8 guesses; the right guess fits both pairs.
         survivors = first & second
         if len(survivors) != 1:
             raise ValueError("The two fault pairs did not isolate one key quartet.")
         quartet = next(iter(survivors))
         for row, position in enumerate(_positions(column)):
             round_10_key[position] = quartet[row]
+    # The whole round-10 key gives the AES-128 key.
     return _reverse_schedule(round_10_key)

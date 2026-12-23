@@ -902,6 +902,24 @@ const cases = [
     command: ["npx", ["vitest", "run", "-t", "samples separate key, plaintext"]],
     owningTests: ["samples separate key, plaintext, held-out and distinct nonzero fault values"],
   },
+  {
+    name: "Challenge info discloses the key",
+    changes: [{ file: "src/dfa-challenge.ts", before: "fault_round: 9,", after: "fault_round: 9, key: key.slice()," }],
+    command: ["npx", ["vitest", "run", "-t", "info and fault disclose only"]],
+    owningTests: ["info and fault disclose only the public model and the ciphertext pair"],
+  },
+  {
+    name: "Challenge fault result discloses the fault value",
+    changes: [{ file: "src/dfa-challenge.ts", before: "    correct: pair.correct.slice(),", after: "    fault,\n    correct: pair.correct.slice()," }],
+    command: ["npx", ["vitest", "run", "-t", "info and fault disclose only"]],
+    owningTests: ["info and fault disclose only the public model and the ciphertext pair"],
+  },
+  {
+    name: "Challenge accepts an incomplete transcript with the right key",
+    changes: [{ file: "src/dfa-challenge.ts", before: "if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN)) {", after: "if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN) && !equal(candidate, key)) {" }],
+    command: ["npx", ["vitest", "run", "-t", "an incomplete fault transcript loses"]],
+    owningTests: ["an incomplete fault transcript loses even when the returned key is right"],
+  },
 ];
 
 for (const c of cases)

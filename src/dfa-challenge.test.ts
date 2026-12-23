@@ -30,9 +30,11 @@ function scripted(): DfaChallengePlatform {
   };
 }
 
-async function referenceRecovery(game: ReturnType<typeof createDfaChallenge>): Promise<Uint8Array> {
-  const info = await game.oracles.info!(null) as unknown as { row: number; columns: number };
-  expect(info).toMatchObject({ row: 0, columns: 4 });
+async function referenceRecovery(game: ReturnType<typeof createDfaChallenge>, askInfo = true): Promise<Uint8Array> {
+  if (askInfo) {
+    const info = await game.oracles.info!(null) as unknown as { row: number; columns: number };
+    expect(info).toMatchObject({ row: 0, columns: 4 });
+  }
   const round10 = new Uint8Array(16);
   for (let column = 0; column < 4; column += 1) {
     const first = await game.oracles.fault!(column) as unknown as { correct: Uint8Array; faulty: Uint8Array };
@@ -75,6 +77,7 @@ describe('AES DFA Challenge game', () => {
     await expect(game.finish(parsed!)).resolves.toMatchObject({
       won: true,
       title: 'AES-128 master key recovered',
+      detail: 'Your 16 bytes are the hidden key, and they encrypt a fresh held-out block to the same ciphertext.',
       record: { calls: [2, 2, 2, 2], heldout_match: true },
     });
   });
@@ -95,7 +98,7 @@ describe('AES DFA Challenge game', () => {
   it('does not award an incomplete or random-key transcript', async () => {
     const incomplete = createDfaChallenge(scripted());
     await incomplete.oracles.info!(null);
-    await expect(incomplete.finish(new Uint8Array(16))).resolves.toMatchObject({ won: false, title: 'Fault transcript incomplete' });
+    await expect(incomplete.finish(new Uint8Array(16))).resolves.toMatchObject({ won: false, title: 'Not all eight fault calls were made' });
 
     const complete = createDfaChallenge(scripted());
     await complete.oracles.info!(null);
@@ -104,6 +107,108 @@ describe('AES DFA Challenge game', () => {
       await complete.oracles.fault!(column);
     }
     await expect(complete.finish(new Uint8Array(16))).resolves.toMatchObject({ won: false, title: 'Candidate key rejected' });
+  });
+
+  it('info and fault disclose only the public model and the ciphertext pair', async () => {
+    const game = createDfaChallenge(scripted());
+    const info = await game.oracles.info!(null) as unknown as Record<string, unknown>;
+    expect(Object.keys(info).sort()).toEqual(['columns', 'fault_round', 'fault_stage', 'plaintext', 'row']);
+    expect(info).toEqual({
+      plaintext: parseHex(fixture.plaintext, [32]),
+      fault_round: 9,
+      fault_stage: 'before MixColumns',
+      row: 0,
+      columns: 4,
+    });
+    for (let column = 0; column < 4; column += 1) {
+      for (const expected of fixture.pairs.filter((pair) => pair.column === column)) {
+        const pair = await game.oracles.fault!(column) as unknown as Record<string, unknown>;
+        expect(Object.keys(pair).sort()).toEqual(['column', 'correct', 'faulty', 'row']);
+        expect(pair).toEqual({
+          column,
+          row: 0,
+          correct: parseHex(expected.correct, [32]),
+          faulty: parseHex(expected.faulty, [32]),
+        });
+      }
+    }
+  });
+
+  it('an incomplete fault transcript loses even when the returned key is right', async () => {
+    const key = parseHex(fixture.key, [32]);
+    for (const calls of [0, 7]) {
+      const game = createDfaChallenge(scripted());
+      await game.oracles.info!(null);
+      for (let made = 0; made < calls; made += 1) await game.oracles.fault!(made % 4);
+      await expect(game.finish(game.parseResult(key.slice()))).resolves.toMatchObject({
+        won: false,
+        title: 'Not all eight fault calls were made',
+        detail: 'Call oracle.fault(column) exactly twice for each of the four columns before you return.',
+        record: { heldout_match: false },
+      });
+    }
+  });
+
+  it('controls lose: one pair without the intersection, or the round-10 key without the schedule reversal', async () => {
+    const noIntersection = createDfaChallenge(scripted());
+    const round10 = new Uint8Array(16);
+    for (let column = 0; column < 4; column += 1) {
+      const first = await noIntersection.oracles.fault!(column) as unknown as { correct: Uint8Array; faulty: Uint8Array };
+      await noIntersection.oracles.fault!(column);
+      const candidates = recoverRound10Quartets(first, column, 0);
+      expect(candidates.length).toBeGreaterThan(1);
+      installQuartet(round10, column, candidates[0]!);
+    }
+    await expect(noIntersection.finish(invertAes128Round10Key(round10))).resolves.toMatchObject({
+      won: false,
+      title: 'Candidate key rejected',
+      detail: 'Your 16 bytes are not the hidden key.',
+    });
+
+    const noReversal = createDfaChallenge(scripted());
+    const recovered = await referenceRecovery(noReversal);
+    expect(recovered).toEqual(parseHex(fixture.key, [32]));
+    await expect(noReversal.finish(expand(recovered).roundKeys[10]!.slice())).resolves.toMatchObject({
+      won: false,
+      title: 'Candidate key rejected',
+    });
+  });
+
+  it('refuses misuse with the words the student sees', async () => {
+    for (const bad of [true, '1', 1.5, -1, [0], null]) {
+      const game = createDfaChallenge(scripted());
+      await expect(game.oracles.fault!(bad)).rejects.toThrow('fault(column) expects one integer column from 0 through 3.');
+    }
+    const info = createDfaChallenge(scripted());
+    await expect(info.oracles.info!(0)).rejects.toThrow('Call info(None).');
+    const ninth = createDfaChallenge(scripted());
+    for (let column = 0; column < 4; column += 1) {
+      await ninth.oracles.fault!(column);
+      await ninth.oracles.fault!(column);
+    }
+    await expect(ninth.oracles.fault!(0)).rejects.toThrow('Over budget: this game allows 8 oracle calls');
+    const game = createDfaChallenge(scripted());
+    expect(() => game.parseResult(Array.from({ length: 16 }, () => 0))).toThrow('must return bytes, not text, a number or a list.');
+    expect(() => game.parseResult(new Uint8Array(17))).toThrow('Wrong length: recover(oracle) must be exactly 16 bytes');
+  });
+
+  it('draws a fresh key, plaintext and fault bytes with crypto randomness in every default game', async () => {
+    const spy = vi.spyOn(crypto, 'getRandomValues');
+    const keys: string[] = [];
+    const plaintexts: string[] = [];
+    for (let trial = 0; trial < 2; trial += 1) {
+      const before = spy.mock.calls.length;
+      const game = createDfaChallenge();
+      expect(spy.mock.calls.length - before).toBeGreaterThanOrEqual(11);
+      const info = await game.oracles.info!(null) as unknown as { plaintext: Uint8Array };
+      plaintexts.push(Array.from(info.plaintext).join(','));
+      const key = await referenceRecovery(game, false);
+      keys.push(Array.from(key).join(','));
+      await expect(game.finish(key)).resolves.toMatchObject({ won: true });
+    }
+    spy.mockRestore();
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(plaintexts[0]).not.toBe(plaintexts[1]);
   });
 
   it('samples separate key, plaintext, held-out and distinct nonzero fault values', async () => {

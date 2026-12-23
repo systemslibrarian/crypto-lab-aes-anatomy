@@ -113,8 +113,8 @@ export function createDfaChallenge(
       if (calls.some((count) => count !== FAULT_CALLS_PER_COLUMN)) {
         return {
           won: false,
-          title: 'Fault transcript incomplete',
-          detail: 'Use exactly two well-located faulty ciphertexts for each of the four columns.',
+          title: 'Not all eight fault calls were made',
+          detail: 'Call oracle.fault(column) exactly twice for each of the four columns before you return.',
           record: { calls: [...calls], heldout_match: false },
         };
       }
@@ -126,8 +126,8 @@ export function createDfaChallenge(
         won,
         title: won ? 'AES-128 master key recovered' : 'Candidate key rejected',
         detail: won
-          ? 'The 16 returned bytes reproduce the hidden key and its encryption of a fresh held-out block.'
-          : 'The returned bytes did not reproduce the sampled master key on the held-out verification.',
+          ? 'Your 16 bytes are the hidden key, and they encrypt a fresh held-out block to the same ciphertext.'
+          : 'Your 16 bytes are not the hidden key.',
         record: { calls: [...calls], heldout_match: heldoutMatch },
       };
     },

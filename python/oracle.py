@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 FAULT_ROW = 0
 FAULT_CALLS_PER_COLUMN = 2
+FAULT_BUDGET = 4 * FAULT_CALLS_PER_COLUMN
 MIX_COLUMN = (2, 1, 1, 3)
 
 
@@ -101,7 +102,32 @@ def fault_pair(key, plaintext, column, row, fault):
     return {"column": column, "row": row, "correct": correct, "faulty": bytes(faulty)}
 
 
+TITLES = {
+    "won": ("AES-128 master key recovered",
+            "Your 16 bytes are the hidden key, and they encrypt a fresh held-out block to the same ciphertext."),
+    "incomplete": ("Not all eight fault calls were made",
+                   "Call oracle.fault(column) exactly twice for each of the four columns before you return."),
+    "rejected": ("Candidate key rejected",
+                 "Your 16 bytes are not the hidden key."),
+}
+
+
+class Outcome:
+    """The result of one game, with the same titles as the page. It is true only for a win."""
+
+    def __init__(self, won, title, detail):
+        self.won, self.title, self.detail = won, title, detail
+
+    def __bool__(self):
+        return self.won
+
+    def __repr__(self):
+        return f"Outcome(won={self.won}, title={self.title!r})"
+
+
 class DfaGame:
+    """One game. The checks run in the same order as on the page, with the same words."""
+
     def __init__(self, key=None, plaintext=None, heldout=None, faults=None):
         self._key = key if key is not None else secrets.token_bytes(16)
         self._plaintext = plaintext if plaintext is not None else secrets.token_bytes(16)
@@ -112,6 +138,7 @@ class DfaGame:
         if len(self._faults) != 4 or any(len(pair) != 2 or pair[0] == pair[1] or any(type(value) is not int or not 1 <= value <= 255 for value in pair) for pair in self._faults):
             raise ValueError("faults must hold two distinct nonzero bytes for every column")
         self._calls = [0, 0, 0, 0]
+        self._counted = 0
         self._info_calls = 0
         self._closed = False
         self._failure = None
@@ -125,10 +152,8 @@ class DfaGame:
         return first, second
 
     def _check(self):
-        if self._failure is not None:
-            raise GameError(str(self._failure))
-        if self._closed:
-            raise GameError("This game has ended")
+        if self._failure is not None or self._closed:
+            raise GameError("This game has ended. Start a fresh game.")
 
     def _fail(self, message):
         self._failure = GameError(message)
@@ -136,34 +161,45 @@ class DfaGame:
 
     def info(self, argument):
         self._check()
-        if argument is not None:
-            self._fail("Call info(None)")
         self._info_calls += 1
         if self._info_calls > 1:
-            self._fail("info may be called once")
+            self._fail("This game allows at most 1 calls to its public helper oracles.")
+        if argument is not None:
+            self._fail("Call info(None).")
         return {"plaintext": self._plaintext, "fault_round": 9, "fault_stage": "before MixColumns", "row": FAULT_ROW, "columns": 4}
 
     def fault(self, column):
         self._check()
+        self._counted += 1
+        if self._counted > FAULT_BUDGET:
+            self._fail(f"Over budget: this game allows {FAULT_BUDGET} oracle calls, and your program made call "
+                       f"number {self._counted} (oracle.fault). The game ends as an error, never a win.")
         if type(column) is not int or not 0 <= column <= 3:
-            self._fail("fault(column) expects an integer from 0 through 3")
+            self._fail("fault(column) expects one integer column from 0 through 3.")
         index = self._calls[column]
         if index >= FAULT_CALLS_PER_COLUMN:
-            self._fail(f"column {column} allows exactly two fault calls")
+            self._fail(f"Column {column} allows exactly two fault calls.")
         self._calls[column] += 1
         return fault_pair(self._key, self._plaintext, column, FAULT_ROW, self._faults[column][index])
 
     def finish(self, answer):
         self._check()
         if type(answer) is not bytes:
-            self._fail("recover(oracle) must return bytes")
+            self._fail("recover(oracle) must return bytes, not text, a number or a list.")
         if len(answer) != 16:
-            self._fail("recover(oracle) must return exactly 16 bytes")
+            self._fail(f"Wrong length: recover(oracle) must be exactly 16 bytes (1 block), but you sent {len(answer)}.")
         self._closed = True
-        if self._calls != [2, 2, 2, 2]:
-            return False
-        return answer == self._key and aes128_encrypt(answer, self._heldout) == aes128_encrypt(self._key, self._heldout)
+        if self._calls != [FAULT_CALLS_PER_COLUMN] * 4:
+            return Outcome(False, *TITLES["incomplete"])
+        heldout_match = aes128_encrypt(answer, self._heldout) == aes128_encrypt(self._key, self._heldout)
+        won = heldout_match and answer == self._key
+        return Outcome(won, *TITLES["won" if won else "rejected"])
 
 
-def create_game():
+EXERCISES = ("aes-dfa-recover",)
+
+
+def create_game(exercise="aes-dfa-recover"):
+    if exercise not in EXERCISES:
+        raise ValueError(f"unknown exercise {exercise!r}")
     return DfaGame()
