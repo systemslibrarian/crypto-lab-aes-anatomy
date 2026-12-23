@@ -6,17 +6,23 @@ import related from './related.json';
 
 const DOI_ORDER = [
   '10.6028/NIST.FIPS.197-upd1',
+  '10.1007/10721064_26',
   '10.1007/3-540-46035-7_7',
+  '10.1007/978-3-540-45238-6_7',
   '10.46586/tches.v2018.i3.547-572',
+  '10.1007/3-540-45661-9_9',
   '10.46586/tches.v2025.i3.693-716',
 ] as const;
 const EXHIBITS = new Set([...Array.from({ length: 10 }, (_, index) => `Act ${index + 1}`), 'Challenge']);
 /** The exhibits each entry names in its label; its note must explain each one. */
 const EXHIBITS_BY_LABEL: Readonly<Record<string, readonly string[]>> = {
   'Acts 1, 2, 4, 5 and Challenge': ['Act 1', 'Act 2', 'Act 4', 'Act 5', 'Challenge'],
+  'Act 5 original cipher': ['Act 5'],
   'Acts 3 and 10': ['Act 3', 'Act 10'],
+  'Act 8 and Challenge original attack': ['Act 8', 'Challenge'],
   'Act 8 and Challenge': ['Act 8', 'Challenge'],
   'Act 9': ['Act 9'],
+  'Act 10 integral attacks': ['Act 10'],
   'Act 5 implementation boundary': ['Act 5'],
   'Secondary explanation': [],
 };
@@ -32,17 +38,19 @@ function generatedBlock(file: string): string {
 }
 
 describe('Further reading data', () => {
-  it('pins the five selected catalog papers and their verified identifiers', () => {
+  it('pins the eight selected catalog papers and their verified identifiers', () => {
     const papers = READING_LIST.filter((entry) => entry.catalogId !== null);
     expect(papers.map((paper) => paper.catalogId)).toEqual([
-      'CL11485', 'CL18852', 'CL4297', 'CL192', 'CL1087',
+      'CL11485', 'CL30016', 'CL18852', 'CL14446', 'CL4297', 'CL192', 'CL14323', 'CL1087',
     ]);
     expect(papers.flatMap((paper) => (paper.doi ? [paper.doi] : []))).toEqual(DOI_ORDER);
     expect(papers.find((paper) => paper.catalogId === 'CL4297')!.officialSource).toBe('https://eprint.iacr.org/2010/440');
-    expect(papers.every((paper) => paper.checkedUtc === '2026-12-13')).toBe(true);
+    expect(papers.map((paper) => paper.checkedUtc)).toEqual([
+      '2026-12-13', '2026-12-23', '2026-12-13', '2026-12-23', '2026-12-13', '2026-12-13', '2026-12-23', '2026-12-13',
+    ]);
     // The one entry from outside the catalog is the secondary explanation, last in the list.
-    expect(READING_LIST).toHaveLength(6);
-    expect(READING_LIST[5]!.officialSource).toBe('https://ceoeconomy.com/article/aes-sha-symmetric-encryption-hashing-explained-quantum-grover');
+    expect(READING_LIST).toHaveLength(9);
+    expect(READING_LIST[8]!.officialSource).toBe('https://ceoeconomy.com/article/aes-sha-symmetric-encryption-hashing-explained-quantum-grover');
     expect(related.map((lab) => lab.id)).toEqual([
       'aes-modes', 'sleeve-check', 'biham-lens', 'matsui-line', 'glass-box', 'power-trace',
     ]);

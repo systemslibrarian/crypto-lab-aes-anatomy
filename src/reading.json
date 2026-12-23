@@ -8,12 +8,28 @@
     "note": "Act 1 — byte arithmetic: The standard defines the byte, state and finite-field conventions used throughout the arithmetic exhibit. Act 2 — S-box construction: Section 5 gives the S-box construction and tables against which this exhibit checks all entries. Act 4 — key expansion: The key-expansion section and its first appendix define the AES-128 schedule and published example. Act 5 — whole cipher and implementation boundary: Sections 5 and 6 define the complete cipher and inverse-cipher transformations used by the trace and vectors. Challenge: Appendix A.1 supplies the schedule relation reversed after the last-round key is recovered."
   },
   {
+    "label": "Act 5 original cipher",
+    "citation": "Joan Daemen and Vincent Rijmen, “The Block Cipher Rijndael,” Smart Card Research and Applications, Lecture Notes in Computer Science, vol. 1820, 2000, pp. 277–284.",
+    "doi": "10.1007/10721064_26",
+    "catalogId": "CL30016",
+    "checkedUtc": "2026-12-23",
+    "note": "Act 5 — whole cipher and implementation boundary: Daemen and Rijmen’s paper presenting the Rijndael block cipher, which FIPS 197 later standardized as AES, gives the designers’ own account of the cipher this exhibit traces round by round."
+  },
+  {
     "label": "Acts 3 and 10",
     "citation": "Joan Daemen and Vincent Rijmen, “AES and the Wide Trail Design Strategy,” Lecture Notes in Computer Science, 2002, pp. 108–109.",
     "doi": "10.1007/3-540-46035-7_7",
     "catalogId": "CL18852",
     "checkedUtc": "2026-12-13",
     "note": "Act 3 — diffusion and trails: The paper explains the layer roles and the four-round active-S-box bound behind the exhibit’s structural trail check. Act 10 — reduced-round integral: The design argument separates the bounded reduced-round trail exercise from a claim about full AES."
+  },
+  {
+    "label": "Act 8 and Challenge original attack",
+    "citation": "Gilles Piret and Jean-Jacques Quisquater, “A Differential Fault Attack Technique against SPN Structures, with Application to the AES and Khazad,” Cryptographic Hardware and Embedded Systems – CHES 2003, Lecture Notes in Computer Science, vol. 2779, 2003, pp. 77–88.",
+    "doi": "10.1007/978-3-540-45238-6_7",
+    "catalogId": "CL14446",
+    "checkedUtc": "2026-12-23",
+    "note": "Act 8 — differential fault recovery: The paper presents the differential fault attack on SPN ciphers, applied to AES and Khazad, that Giraud and Thillard later revisit, and this exhibit runs that attack in its basic one-byte, late-round form. Challenge: The worked solution carries out this attack with a byte fault just before MixColumns in round 9."
   },
   {
     "label": "Act 8 and Challenge",
@@ -33,6 +49,14 @@
     "catalogId": "CL192",
     "checkedUtc": "2026-12-13",
     "note": "Act 9 — ineffective-fault selection: The ineffective-fault model and AES experiments motivate the accepted-output selection mechanism and its stated limits."
+  },
+  {
+    "label": "Act 10 integral attacks",
+    "citation": "Lars Ramkilde Knudsen and David A. Wagner, “Integral Cryptanalysis,” Fast Software Encryption – FSE 2002, Lecture Notes in Computer Science, 2002, pp. 112–127.",
+    "doi": "10.1007/3-540-45661-9_9",
+    "catalogId": "CL14323",
+    "checkedUtc": "2026-12-23",
+    "note": "Act 10 — reduced-round integral: The paper is about integral cryptanalysis, the family of attacks to which this exhibit’s four-round Lambda-set filter of last-round-key bytes belongs."
   },
   {
     "label": "Act 5 implementation boundary",

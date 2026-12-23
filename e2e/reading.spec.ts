@@ -2,9 +2,12 @@ import { expect, test } from '@playwright/test';
 
 const expected = [
   ['doi:10.6028/NIST.FIPS.197-upd1', 'https://doi.org/10.6028/NIST.FIPS.197-upd1'],
+  ['doi:10.1007/10721064_26', 'https://doi.org/10.1007/10721064_26'],
   ['doi:10.1007/3-540-46035-7_7', 'https://doi.org/10.1007/3-540-46035-7_7'],
+  ['doi:10.1007/978-3-540-45238-6_7', 'https://doi.org/10.1007/978-3-540-45238-6_7'],
   ['Official source (no DOI)', 'https://eprint.iacr.org/2010/440'],
   ['doi:10.46586/tches.v2018.i3.547-572', 'https://doi.org/10.46586/tches.v2018.i3.547-572'],
+  ['doi:10.1007/3-540-45661-9_9', 'https://doi.org/10.1007/3-540-45661-9_9'],
   ['doi:10.46586/tches.v2025.i3.693-716', 'https://doi.org/10.46586/tches.v2025.i3.693-716'],
   ['AES and SHA-2, the other half of encryption', 'https://ceoeconomy.com/article/aes-sha-symmetric-encryption-hashing-explained-quantum-grover'],
 ] as const;

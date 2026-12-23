@@ -1,6 +1,6 @@
 {
   "checkedUtc": "2026-12-13",
-  "scope": "One bibliographic record per DOI in src/reading.json. The DOI metadata was verified with Crossref on 13 December 2026, as src/reading.ts recorded before the list moved to src/reading.json. No DOI was checked again for this file.",
+  "scope": "One bibliographic record per DOI in src/reading.json. The DOI metadata was verified with Crossref on 13 December 2026, as src/reading.ts recorded before the list moved to src/reading.json. No DOI was checked again for this file. Later additions, whose metadataSource is an OpenAlex URL, were checked against OpenAlex on 23 December 2026.",
   "records": [
     {
       "doi": "10.6028/NIST.FIPS.197-upd1",
@@ -16,6 +16,21 @@
       "checkedUtc": "2026-12-13"
     },
     {
+      "doi": "10.1007/10721064_26",
+      "title": "The Block Cipher Rijndael",
+      "authors": [
+        "Joan Daemen",
+        "Vincent Rijmen"
+      ],
+      "year": 2000,
+      "venue": "Lecture Notes in Computer Science",
+      "pages": "277–284",
+      "catalogId": "CL30016",
+      "citation": "Joan Daemen and Vincent Rijmen, “The Block Cipher Rijndael,” Smart Card Research and Applications, Lecture Notes in Computer Science, vol. 1820, 2000, pp. 277–284.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/10721064_26",
+      "checkedUtc": "2026-12-23"
+    },
+    {
       "doi": "10.1007/3-540-46035-7_7",
       "title": "AES and the Wide Trail Design Strategy",
       "authors": [
@@ -29,6 +44,21 @@
       "citation": "Joan Daemen and Vincent Rijmen, “AES and the Wide Trail Design Strategy,” Lecture Notes in Computer Science, 2002, pp. 108–109.",
       "metadataSource": "Crossref",
       "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.1007/978-3-540-45238-6_7",
+      "title": "A Differential Fault Attack Technique against SPN Structures, with Application to the AES and Khazad",
+      "authors": [
+        "Gilles Piret",
+        "Jean-Jacques Quisquater"
+      ],
+      "year": 2003,
+      "venue": "Lecture Notes in Computer Science",
+      "pages": "77–88",
+      "catalogId": "CL14446",
+      "citation": "Gilles Piret and Jean-Jacques Quisquater, “A Differential Fault Attack Technique against SPN Structures, with Application to the AES and Khazad,” Cryptographic Hardware and Embedded Systems – CHES 2003, Lecture Notes in Computer Science, vol. 2779, 2003, pp. 77–88.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-540-45238-6_7",
+      "checkedUtc": "2026-12-23"
     },
     {
       "doi": "10.46586/tches.v2018.i3.547-572",
@@ -48,6 +78,21 @@
       "citation": "Christoph Dobraunig, Maria Eichlseder, Thomas Korak, Stefan Mangard, Florian Mendel and Robert Primas, “SIFA: Exploiting Ineffective Fault Inductions on Symmetric Cryptography,” IACR Transactions on Cryptographic Hardware and Embedded Systems, 2018, pp. 547–572.",
       "metadataSource": "Crossref",
       "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.1007/3-540-45661-9_9",
+      "title": "Integral Cryptanalysis",
+      "authors": [
+        "Lars Ramkilde Knudsen",
+        "David A. Wagner"
+      ],
+      "year": 2002,
+      "venue": "Lecture Notes in Computer Science",
+      "pages": "112–127",
+      "catalogId": "CL14323",
+      "citation": "Lars Ramkilde Knudsen and David A. Wagner, “Integral Cryptanalysis,” Fast Software Encryption – FSE 2002, Lecture Notes in Computer Science, 2002, pp. 112–127.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/3-540-45661-9_9",
+      "checkedUtc": "2026-12-23"
     },
     {
       "doi": "10.46586/tches.v2025.i3.693-716",
