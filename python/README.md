@@ -6,8 +6,8 @@ computer. You write `recover(oracle) -> bytes` in a Python file, and
 
 ## Start here
 
-You need Python 3.10 or newer and the `cryptography` package (the kit uses it
-for every AES block encryption):
+You need Python 3.10 or newer and the `cryptography` package (the game in
+`oracle.py` uses it for every AES block encryption):
 
 ```bash
 python3 -m pip install cryptography
@@ -58,6 +58,9 @@ bytes, an error in your program, or a game that takes longer than 4 seconds.
   arrives as `1`.
 - `starters/recover.py`: the starter from the page.
 - `solutions/dfa_recover.py`: the worked solution from the page, with comments.
+  In a few games in a thousand, one column keeps more than one guess after both
+  pairs; the solution then tests each possible key on the known plaintext with
+  its own short AES-128 encryption.
 - `fixtures/dfa.json`: fault pairs for the FIPS 197 Appendix B key and
   plaintext, which the page's tests and the kit's tests both reproduce.
 - `tests/test_kit.py`: the kit's tests.

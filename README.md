@@ -66,15 +66,19 @@ fault calls were made and the 16 returned bytes are exactly the key (the
 checker also encrypts a fresh held-out block). Fewer than eight fault calls lose
 even with the right key; a wrong call, a wrong return type, an error or a game
 longer than 4 seconds stops the batch. A random 16-byte answer wins with
-probability 2^-128. The worked solution wins in almost every game; the two
-controls (one pair per column without the intersection, or the round-10 key
-without running the key schedule backwards) lose.
+probability 2^-128. The worked solution wins every game: in a few games in a
+thousand one column keeps more than one guess, and it then tests each possible
+key on the known plaintext. The two controls (one pair per column without the
+intersection, or the round-10 key without running the key schedule backwards)
+lose.
 
 The downloadable `python/` kit has the same rules and messages: `oracle.py`
 (the game), `run_game.py` (runs the program in a separate Python process, as the
 page does), the starter, the commented solution, tests and the shared fixture.
-It uses `cryptography` for every AES block encryption; its local schedule and
-last-round differential code construct only the declared internal-fault oracle.
+The game in `oracle.py` uses `cryptography` for every AES block encryption; its
+local schedule and last-round differential code construct only the declared
+internal-fault oracle. The worked solution has its own short AES-128
+encryption, used only to test candidate keys on the known plaintext.
 
 ## Primary Sources
 
@@ -108,7 +112,7 @@ node scripts/check-mutations.mjs
 node scripts/measure-performance.mjs
 ```
 
-Seventy-one unit cases check all FIPS words and intermediate states, 400 seeded WebCrypto comparisons, 200 AES-192 round trips, exhaustive finite-field facts, all 69 minors, 200 seeded ablation-property cases, oracle import/arity and victim-key independence boundaries, held-out ordering/transcript separation, a memorising-attack canary, independently reconstructed invertible controls, singular and partial-codebook refusals, DFA recovery, the IFA/SIFA mechanisms, the Challenge contract and all five reading records. Eighteen native-Python cases independently reproduce the browser fixture, verify library AES against FIPS, run the known solution and the two controls through `run_game.py`, check each win condition, limit and message, and show that a program in the separate process cannot reach the game. Forty-one browser tests independently recompute attack/control rows, fault witnesses and SIFA rankings, inspect all key words and both S-box tables (including fixed SHA-256 digests), verify every AddRoundKey XOR and field computation, and cover the Challenge result lifecycle, named runtime errors, lazy base-path assets, legacy links, sharing and visible Further reading. Accessibility drives scan all ten acts, expanded results, the completed/error Challenge and reading section at desktop and narrow widths: axe A/AA and landmarks, measured visible/hidden text and nontext contrast, keyboard scrollers, focus and reflow. The nontext baseline is empty.
+Seventy-two unit cases check all FIPS words and intermediate states, 400 seeded WebCrypto comparisons, 200 AES-192 round trips, exhaustive finite-field facts, all 69 minors, 200 seeded ablation-property cases, oracle import/arity and victim-key independence boundaries, held-out ordering/transcript separation, a memorising-attack canary, independently reconstructed invertible controls, singular and partial-codebook refusals, DFA recovery, the IFA/SIFA mechanisms, the Challenge contract and all five reading records. Nineteen native-Python cases independently reproduce the browser fixture, verify library AES against FIPS, run the known solution and the two controls through `run_game.py`, check each win condition, limit and message, and show that a program in the separate process cannot reach the game. Forty-one browser tests independently recompute attack/control rows, fault witnesses and SIFA rankings, inspect all key words and both S-box tables (including fixed SHA-256 digests), verify every AddRoundKey XOR and field computation, and cover the Challenge result lifecycle, named runtime errors, lazy base-path assets, legacy links, sharing and visible Further reading. Accessibility drives scan all ten acts, expanded results, the completed/error Challenge and reading section at desktop and narrow widths: axe A/AA and landmarks, measured visible/hidden text and nontext contrast, keyboard scrollers, focus and reflow. The nontext baseline is empty.
 
 Sixty-one scripted mutations cover the original cases, every test-honesty survivor, the DFA mechanism, the SIFA ranker, all Challenge win-condition boundaries and what the Challenge oracle discloses. Each must build into a different artifact, fail a named assertion with retries disabled, restore byte-for-byte, and pass its owning test again. `mutation-evidence.json` records executed results and named owning tests; [AUDIT_VERIFICATION.md](AUDIT_VERIFICATION.md) maps the added cases to their owners. The AES-256-only mutant also runs AES-128 controls to prove those paths still pass. GitHub Pages deployment depends on the complete unit/build/browser/mutation gate; grouped Dependabot changes use that same gate and explicitly dispatch deployment after merge.
 

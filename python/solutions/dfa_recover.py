@@ -2,6 +2,9 @@
 # just before MixColumns in round 9 (Piret and Quisquater's attack).
 
 
+import itertools
+
+
 # Multiplication in GF(2^8), the byte field of AES.
 def _gf_mul(a, b):
     out = 0
@@ -101,20 +104,56 @@ def _reverse_schedule(round_10_key):
     return bytes(value for word in words[:4] for value in word)
 
 
+# AES-128 encryption of one block. It tests a candidate key on the known
+# plaintext: only the right key gives the correct ciphertext.
+def _encrypt(key, block):
+    words = [list(key[start:start + 4]) for start in range(0, 16, 4)]
+    for index in range(4, 44):
+        previous = words[index - 1]
+        if index % 4 == 0:
+            previous = [_SBOX[previous[1]] ^ _rcon(index // 4), _SBOX[previous[2]], _SBOX[previous[3]], _SBOX[previous[0]]]
+        words.append([a ^ b for a, b in zip(words[index - 4], previous)])
+    state = list(block)
+    for round_number in range(11):
+        if round_number > 0:
+            state = [_SBOX[value] for value in state]
+            state = [state[row + 4 * ((column + row) % 4)] for column in range(4) for row in range(4)]
+            if round_number < 10:
+                mixed = []
+                for column in range(4):
+                    values = state[4 * column:4 * column + 4]
+                    for row in range(4):
+                        out = 0
+                        for index, value in enumerate(values):
+                            out ^= _gf_mul((2, 3, 1, 1)[(index - row) % 4], value)
+                        mixed.append(out)
+                state = mixed
+        round_key = [value for word in words[4 * round_number:4 * round_number + 4] for value in word]
+        state = [a ^ b for a, b in zip(state, round_key)]
+    return bytes(state)
+
+
 def recover(oracle) -> bytes:
     model = oracle.info(None)
     if model["row"] != 0 or model["columns"] != 4:
         raise ValueError("This solution expects the published row-zero, four-column model.")
-    round_10_key = bytearray(16)
+    guesses = []
     for column in range(4):
         first = _quartets(oracle.fault(column), column)
-        second = _quartets(oracle.fault(column), column)
+        pair = oracle.fault(column)
+        second = _quartets(pair, column)
         # One pair leaves about 2^8 guesses; the right guess fits both pairs.
         survivors = first & second
-        if len(survivors) != 1:
-            raise ValueError("The two fault pairs did not isolate one key quartet.")
-        quartet = next(iter(survivors))
-        for row, position in enumerate(_positions(column)):
-            round_10_key[position] = quartet[row]
+        guesses.append(sorted(survivors))
+    # Almost always one guess is left in every column. In a few games in a
+    # thousand, one row of a column fits four key bytes for both pairs. So test
+    # each possible key on the known plaintext; every pair holds its correct ciphertext.
+    round_10_key = bytearray(16)
+    for quartets in itertools.product(*guesses):
+        for column, quartet in enumerate(quartets):
+            for row, position in enumerate(_positions(column)):
+                round_10_key[position] = quartet[row]
+        if _encrypt(_reverse_schedule(round_10_key), model["plaintext"]) == pair["correct"]:
+            break
     # The whole round-10 key gives the AES-128 key.
     return _reverse_schedule(round_10_key)

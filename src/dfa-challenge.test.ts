@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import fixture from '../python/fixtures/dfa.json';
 import { cipher } from './aes/cipher';
 import { expand } from './aes/keyExpansion';
-import { parseHex } from './aes/state';
+import { equal, parseHex } from './aes/state';
 import {
   installQuartet,
   intersectQuartets,
@@ -47,6 +47,38 @@ async function referenceRecovery(game: ReturnType<typeof createDfaChallenge>, as
     installQuartet(round10, column, candidates[0]!);
   }
   return invertAes128Round10Key(round10);
+}
+
+/** Recovery for any fresh game. In a few games in a thousand one column keeps four quartets after both
+ * pairs (its two fault bytes differ by a cube root of 1 in GF(2^8)), so every remaining key is
+ * tested on the known plaintext and the correct ciphertext, as the worked solution does. */
+async function recoverAnyGame(game: ReturnType<typeof createDfaChallenge>, plaintext: Uint8Array): Promise<Uint8Array> {
+  const options: ReturnType<typeof intersectQuartets>[] = [];
+  let correct: Uint8Array = new Uint8Array(16);
+  for (let column = 0; column < 4; column += 1) {
+    const first = await game.oracles.fault!(column) as unknown as { correct: Uint8Array; faulty: Uint8Array };
+    const second = await game.oracles.fault!(column) as unknown as { correct: Uint8Array; faulty: Uint8Array };
+    correct = first.correct;
+    const candidates = intersectQuartets(recoverRound10Quartets(first, column, 0), recoverRound10Quartets(second, column, 0));
+    expect(candidates.length).toBeGreaterThanOrEqual(1);
+    options.push(candidates);
+  }
+  const round10 = new Uint8Array(16);
+  const search = (column: number): Uint8Array | undefined => {
+    if (column === 4) {
+      const key = invertAes128Round10Key(round10);
+      return equal(cipher(plaintext, expand(key).roundKeys), correct) ? key : undefined;
+    }
+    for (const quartet of options[column]!) {
+      installQuartet(round10, column, quartet);
+      const key = search(column + 1);
+      if (key) return key;
+    }
+    return undefined;
+  };
+  const key = search(0);
+  expect(key).toBeDefined();
+  return key!;
 }
 
 describe('AES DFA Challenge game', () => {
@@ -192,6 +224,31 @@ describe('AES DFA Challenge game', () => {
     expect(() => game.parseResult(new Uint8Array(17))).toThrow('Wrong length: recover(oracle) must be exactly 16 bytes');
   });
 
+  it('wins a game whose column keeps four quartets after both pairs by testing each key on the plaintext', async () => {
+    // Found by search: the two fault bytes of column 3 differ by a cube root of 1 in GF(2^8) (68 = 86 * 0xbc).
+    const faults = [[152, 207], [25, 162], [228, 32], [86, 68]];
+    const values = [
+      '67b274c5052958b6bf2aa4b30045cd73', '68e17933e072ff0746be0016ebba1e83', '87a8a337f864255079d4d9c845877cdc',
+    ].map((value) => parseHex(value, [32])).concat(faults.flat().map((fault) => Uint8Array.of(fault - 1)));
+    const platform = (): DfaChallengePlatform => {
+      const queue = values.map((value) => value.slice());
+      return { randomBytes: (length) => { const next = queue.shift(); if (!next || next.length !== length) throw new Error('Unexpected random request.'); return next; } };
+    };
+    const probe = createDfaChallenge(platform());
+    const counts: number[] = [];
+    for (let column = 0; column < 4; column += 1) {
+      const first = await probe.oracles.fault!(column) as unknown as { correct: Uint8Array; faulty: Uint8Array };
+      const second = await probe.oracles.fault!(column) as unknown as { correct: Uint8Array; faulty: Uint8Array };
+      counts.push(intersectQuartets(recoverRound10Quartets(first, column, 0), recoverRound10Quartets(second, column, 0)).length);
+    }
+    expect(counts).toEqual([1, 1, 1, 4]);
+    const game = createDfaChallenge(platform());
+    const info = await game.oracles.info!(null) as unknown as { plaintext: Uint8Array };
+    const key = await recoverAnyGame(game, info.plaintext);
+    expect(key).toEqual(values[0]);
+    await expect(game.finish(key)).resolves.toMatchObject({ won: true, record: { calls: [2, 2, 2, 2], heldout_match: true } });
+  });
+
   it('draws a fresh key, plaintext and fault bytes with crypto randomness in every default game', async () => {
     const spy = vi.spyOn(crypto, 'getRandomValues');
     const keys: string[] = [];
@@ -202,7 +259,7 @@ describe('AES DFA Challenge game', () => {
       expect(spy.mock.calls.length - before).toBeGreaterThanOrEqual(11);
       const info = await game.oracles.info!(null) as unknown as { plaintext: Uint8Array };
       plaintexts.push(Array.from(info.plaintext).join(','));
-      const key = await referenceRecovery(game, false);
+      const key = await recoverAnyGame(game, info.plaintext);
       keys.push(Array.from(key).join(','));
       await expect(game.finish(key)).resolves.toMatchObject({ won: true });
     }

@@ -1,5 +1,11 @@
 # AES Anatomy test-honesty verification
 
+## Python Challenge verification — 2026-12-23
+
+- The worked solution stopped with an error in a few games in a thousand (25 of 9,000 simulated games): when the two fault bytes of a column differ by a cube root of 1 in GF(2^8) and one byte before the last SubBytes is one of four special values, both pairs fit four key bytes in that row. A 10-game batch of the worked solution then ended as an error (2 to 3% of batches). The solution now tests each remaining key on the known plaintext with a short AES-128 encryption, and the prediction text says so.
+- New deterministic tests for such a game: one unit case (the page's game keeps four quartets in column 3 and is still won) and one kit case (the worked solution recovers the key). The unit test for fresh default games no longer requires a single quartet per column, which was not true for every game.
+- Student text: the prediction question no longer asks for the random-guess rate that the success-rate note already states; "One info call" became "At most one info call".
+
 ## Python Challenge review — 2026-12-23
 
 - The take-home kit passed the game object itself to the student program, so `oracle._key`, a heap search for the game or a patched `finish` won every game without the attack. `python/run_game.py` now runs the program in a separate Python process that sees only `info` and `fault`; values cross in the page's format (a `bytearray` answer is bytes, a whole float column is an integer), the first broken rule stops the batch even when caught, and a game has 4 seconds, as on the page. 23 odd programs (wrong types, extra calls, big numbers, async, no info call, bytes subclasses, time-outs) were run on the page and in the kit and were decided alike.

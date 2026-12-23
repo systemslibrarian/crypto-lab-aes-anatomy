@@ -91,6 +91,24 @@ class KitTests(unittest.TestCase):
         with self.assertRaises(GameError):
             game.fault(0)
 
+    def test_solution_wins_a_game_where_one_column_keeps_four_guesses(self):
+        # A few games in a thousand are like this one. The two fault bytes of column 3 differ by a cube root
+        # of 1 in GF(2^8) (68 = 86 * 0xbc), and one byte before the last SubBytes is one of four special
+        # values, so both pairs fit four key bytes in that row. The solution tests each key on the plaintext.
+        from solutions import dfa_recover
+        key, plaintext, heldout = (bytes.fromhex(value) for value in (
+            "67b274c5052958b6bf2aa4b30045cd73", "68e17933e072ff0746be0016ebba1e83", "87a8a337f864255079d4d9c845877cdc"))
+        faults = [(152, 207), (25, 162), (228, 32), (86, 68)]
+        probe = DfaGame(key, plaintext, heldout, faults)
+        survivors = [len(dfa_recover._quartets(probe.fault(column), column) & dfa_recover._quartets(probe.fault(column), column))
+                     for column in range(4)]
+        self.assertEqual(survivors, [1, 1, 1, 4])
+        self.assertEqual(dfa_recover._encrypt(key, plaintext), aes128_encrypt(key, plaintext))
+        game = DfaGame(key, plaintext, heldout, faults)
+        answer = recover(game)
+        self.assertEqual(answer, key)
+        self.assertTrue(game.finish(answer).won)
+
     def test_incomplete_transcript_and_random_key_lose(self):
         incomplete = self.fixture_game()
         incomplete.info(None)

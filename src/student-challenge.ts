@@ -20,6 +20,8 @@ export const PYTHON_STARTER = `def recover(oracle) -> bytes:
 export const PYTHON_DFA_ATTACK = `# Worked solution: differential fault analysis of AES-128 with a byte fault
 # just before MixColumns in round 9 (Piret and Quisquater's attack).
 
+import itertools
+
 # Multiplication in GF(2^8), the byte field of AES.
 def _gf_mul(a, b):
     out = 0
@@ -110,21 +112,56 @@ def _reverse_schedule(round_10_key):
         words[index - 4] = [a ^ b for a, b in zip(words[index], transformed)]
     return bytes(value for word in words[:4] for value in word)
 
+# AES-128 encryption of one block. It tests a candidate key on the known
+# plaintext: only the right key gives the correct ciphertext.
+def _encrypt(key, block):
+    words = [list(key[start:start + 4]) for start in range(0, 16, 4)]
+    for index in range(4, 44):
+        previous = words[index - 1]
+        if index % 4 == 0:
+            previous = [_SBOX[previous[1]] ^ _rcon(index // 4), _SBOX[previous[2]], _SBOX[previous[3]], _SBOX[previous[0]]]
+        words.append([a ^ b for a, b in zip(words[index - 4], previous)])
+    state = list(block)
+    for round_number in range(11):
+        if round_number > 0:
+            state = [_SBOX[value] for value in state]
+            state = [state[row + 4 * ((column + row) % 4)] for column in range(4) for row in range(4)]
+            if round_number < 10:
+                mixed = []
+                for column in range(4):
+                    values = state[4 * column:4 * column + 4]
+                    for row in range(4):
+                        out = 0
+                        for index, value in enumerate(values):
+                            out ^= _gf_mul((2, 3, 1, 1)[(index - row) % 4], value)
+                        mixed.append(out)
+                state = mixed
+        round_key = [value for word in words[4 * round_number:4 * round_number + 4] for value in word]
+        state = [a ^ b for a, b in zip(state, round_key)]
+    return bytes(state)
+
 def recover(oracle) -> bytes:
     model = oracle.info(None)
     if model["row"] != 0 or model["columns"] != 4:
         raise ValueError("This solution expects the published row-zero, four-column model.")
-    round_10_key = bytearray(16)
+    guesses = []
     for column in range(4):
         first = _quartets(oracle.fault(column), column)
-        second = _quartets(oracle.fault(column), column)
+        pair = oracle.fault(column)
+        second = _quartets(pair, column)
         # One pair leaves about 2^8 guesses; the right guess fits both pairs.
         survivors = first & second
-        if len(survivors) != 1:
-            raise ValueError("The two fault pairs did not isolate one key quartet.")
-        quartet = next(iter(survivors))
-        for row, position in enumerate(_positions(column)):
-            round_10_key[position] = quartet[row]
+        guesses.append(sorted(survivors))
+    # Almost always one guess is left in every column. In a few games in a
+    # thousand, one row of a column fits four key bytes for both pairs. So test
+    # each possible key on the known plaintext; every pair holds its correct ciphertext.
+    round_10_key = bytearray(16)
+    for quartets in itertools.product(*guesses):
+        for column, quartet in enumerate(quartets):
+            for row, position in enumerate(_positions(column)):
+                round_10_key[position] = quartet[row]
+        if _encrypt(_reverse_schedule(round_10_key), model["plaintext"]) == pair["correct"]:
+            break
     # The whole round-10 key gives the AES-128 key.
     return _reverse_schedule(round_10_key)
 `;
@@ -158,9 +195,9 @@ const exercise: StudentExercise<Uint8Array> = {
     source: 'async function attack(_oracle) { return new Uint8Array(16); }',
     pythonSource: PYTHON_DFA_ATTACK,
     title: 'Intersect two quartets per column, then reverse the key schedule',
-    prediction: 'Close to 100%. In almost every game, two faulty ciphertexts leave exactly one guess for each column. In a very rare game two guesses are left; this program then stops with an error.',
+    prediction: '100% of games. In almost every game, two faulty ciphertexts leave exactly one guess for each column. In a few games in a thousand, one column keeps more than one guess; the program then tests each possible key on the known plaintext and keeps the one that gives the correct ciphertext.',
     explanation:
-      'A fault in one byte before MixColumns changes four ciphertext bytes. For each guess of those four round-10 key bytes, the program undoes the last round with the inverse S-box and tests whether the four differences fit one fault byte times the MixColumns column (2, 1, 1, 3). One faulty ciphertext leaves about 2^8 guesses for a column; a second one with a different fault almost always leaves only the right guess. The whole round-10 key then gives the AES-128 key when you run the key schedule backwards. An implementation that computes twice and compares (tab 8 shows this check) can refuse to release a faulty ciphertext; then this program gets nothing to work with. The fault here is simulated in software: this is not a physical attack, and it does not break AES without faults.',
+      'A fault in one byte before MixColumns changes four ciphertext bytes. For each guess of those four round-10 key bytes, the program undoes the last round with the inverse S-box and tests whether the four differences fit one fault byte times the MixColumns column (2, 1, 1, 3). One faulty ciphertext leaves about 2^8 guesses for a column; a second one with a different fault almost always leaves only the right guess. The whole round-10 key then gives the AES-128 key when you run the key schedule backwards. In a few games in a thousand, both pairs fit four key bytes in one row; the program then runs the schedule backwards for each possible round-10 key and keeps the key that encrypts the known plaintext to the correct ciphertext. An implementation that computes twice and compares (tab 8 shows this check) can refuse to release a faulty ciphertext; then this program gets nothing to work with. The fault here is simulated in software: this is not a physical attack, and it does not break AES without faults.',
   },
   createGame: () => createDfaChallenge(),
 };
