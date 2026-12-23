@@ -145,8 +145,8 @@ const exercise: StudentExercise<Uint8Array> = {
   card: withReading('challenge', {
     construction: 'AES-128 with one byte fault in row 0 of a chosen column, just before MixColumns in round 9',
     game: 'Return the exact 16-byte AES-128 key. The page also checks your key on a fresh held-out block. You win only if you made all eight fault calls.',
-    budget: 'One info call and exactly two fault calls for each of the four columns: 8 fault calls in every game.',
-    predict: 'For one column, how many guesses for its four round-10 key bytes does one faulty ciphertext leave, and how many survive two? How often should a random 16-byte answer win?',
+    budget: 'At most one info call, and exactly two fault calls for each of the four columns: 8 fault calls in every game.',
+    predict: 'For one column, how many guesses for its four round-10 key bytes does one faulty ciphertext leave, and how many survive two? What success rate do you expect for a program that keeps only the guesses that fit both?',
   }),
   starter: 'async function attack(_oracle) { return new Uint8Array(16); }',
   python: {
@@ -160,7 +160,7 @@ const exercise: StudentExercise<Uint8Array> = {
     title: 'Intersect two quartets per column, then reverse the key schedule',
     prediction: 'Close to 100%. In almost every game, two faulty ciphertexts leave exactly one guess for each column. In a very rare game two guesses are left; this program then stops with an error.',
     explanation:
-      'A fault in one byte before MixColumns changes four ciphertext bytes. For each guess of those four round-10 key bytes, the program undoes the last round with the inverse S-box and tests whether the four differences fit one fault byte times the MixColumns column (2, 1, 1, 3). One faulty ciphertext leaves about 2^8 guesses for a column; a second one with a different fault leaves only the right guess. The whole round-10 key then gives the AES-128 key when you run the key schedule backwards. An implementation that computes twice and compares (tab 8 shows this check) can refuse to release a faulty ciphertext; then this program gets nothing to work with. The fault here is simulated in software: this is not a physical attack, and it does not break AES without faults.',
+      'A fault in one byte before MixColumns changes four ciphertext bytes. For each guess of those four round-10 key bytes, the program undoes the last round with the inverse S-box and tests whether the four differences fit one fault byte times the MixColumns column (2, 1, 1, 3). One faulty ciphertext leaves about 2^8 guesses for a column; a second one with a different fault almost always leaves only the right guess. The whole round-10 key then gives the AES-128 key when you run the key schedule backwards. An implementation that computes twice and compares (tab 8 shows this check) can refuse to release a faulty ciphertext; then this program gets nothing to work with. The fault here is simulated in software: this is not a physical attack, and it does not break AES without faults.',
   },
   createGame: () => createDfaChallenge(),
 };
